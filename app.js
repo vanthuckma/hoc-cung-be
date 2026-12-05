@@ -667,7 +667,13 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     d.innerHTML = '🎉 Đã có bản mới của app! <button class="btn">Mở bản mới</button>';
     d.querySelector('button').onclick = () => location.reload(); document.body.append(d);
   });
-  navigator.serviceWorker.register('./sw.js').then(() => { swOK = true; return navigator.serviceWorker.ready; }).then(async () => {
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
+    swOK = true;
+    const check = () => { if (navigator.onLine) reg.update().catch(() => {}); };
+    check(); setInterval(check, 30 * 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+    return navigator.serviceWorker.ready;
+  }).then(async () => {
     setTimeout(offlineLine, 4000);
     if (navigator.onLine) { for (const v of A.videos) await cacheVideo(v); }
     setTimeout(offlineLine, 2000);
