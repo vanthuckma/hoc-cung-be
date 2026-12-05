@@ -9,11 +9,11 @@ App học và chơi tiếng Việt cho bé 1–5 tuổi, có bạn **Nam** dẫn
 - 22 chủ đề với khoảng 350 hình, số 0–100, 29 chữ cái đọc theo âm như SGK lớp 1
 - 10 truyện, 24 bài thơ, 10 video truyện do bé Nam kể
 - 6 trò chơi: Tìm hình, Đoán tiếng kêu, Bé đếm, Lật thẻ, Bóng bay, Bé vẽ; thưởng sao và hình dán
-- **Góc ba mẹ** (bấm ⚙️ rồi giữ nút 2 giây): chọn độ tuổi, hẹn giờ nghỉ mắt, âm lượng
+- **Góc ba mẹ** (bấm ⚙️ rồi giữ nút 2 giây): tên và độ tuổi của bé, **tốc độ đọc Chậm/Vừa/Nhanh** (giữ nguyên cao độ giọng), âm lượng, hẹn giờ nghỉ mắt, kiểm tra bản mới
 - **Soạn nội dung ngay trên iPhone** (Góc ba mẹ → ✏️ Soạn nội dung):
   - thêm, sửa, xóa chủ đề, hình và truyện
   - chụp ảnh đồ vật trong nhà và ghi âm giọng ba mẹ đọc
-  - ẩn chủ đề, hình hoặc truyện có sẵn
+  - **ghi giọng ba mẹ cho hình có sẵn** (thay giọng bé Nam), ẩn chủ đề, hình hoặc truyện có sẵn
   - xuất và nhập file sao lưu để chép sang máy khác
 
 ## Cài lên iPhone / iPad

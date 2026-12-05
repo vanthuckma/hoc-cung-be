@@ -127,3 +127,52 @@ textarea.inp{resize:vertical}
 label{display:block;font-weight:700;margin:10px 0}
 button:disabled{opacity:.4}
 .panel .ic{width:64px;height:64px;vertical-align:middle}
+/* ---------- v2: giao diện gần gũi ---------- */
+.hero{position:relative;background:radial-gradient(circle at 85% 30%,#fff6 0 18%,transparent 19%),linear-gradient(120deg,#d4eccf,#fde6bf);box-shadow:0 8px 0 #2f4a5c10}
+.hero h1{font-size:clamp(26px,5.6vw,44px)}
+.herotext{flex:1;min-width:0}
+.bubble{position:relative;display:inline-block;background:#fff;border-radius:20px;padding:10px 16px;margin:2px 0 14px;font-weight:600;box-shadow:0 3px 0 #2f4a5c14}
+.bubble::after{content:"";position:absolute;right:-10px;top:50%;border:10px solid transparent;border-left-color:#fff;transform:translateY(-50%)}
+.btn.big{min-height:62px;font-size:20px;padding:12px 26px;border-radius:24px}
+.install{display:flex;gap:12px;align-items:flex-start;background:#fff;border:2px dashed #9cc7e8;border-radius:24px;padding:14px 16px;margin-top:14px}
+.install .ic{width:48px;height:48px}
+.install p{margin:4px 0 0;font-weight:500;font-size:16px}
+.install .share{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:#e1ecf8;color:var(--blue);font-weight:800}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.stats>*{background:var(--card);border-radius:20px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;box-shadow:0 4px 0 #ebe3cf;text-align:center}
+.stats .ic{width:34px;height:34px}
+.stats b{font-size:26px;line-height:1.1}
+.stats small{color:var(--soft);font-weight:500;font-size:14px}
+.today{display:flex;align-items:center;gap:14px;width:100%;border-radius:26px;padding:12px 16px;text-align:left;box-shadow:0 5px 0 #2f4a5c14}
+.today>span:nth-child(2){flex:1;display:flex;flex-direction:column}
+.today b{font-size:22px}
+.today small{color:var(--soft);font-weight:500}
+.today .go{font-size:40px;color:var(--soft)}
+.ring{--p:0;width:78px;height:78px;border-radius:50%;display:grid;place-items:center;flex:none;background:conic-gradient(var(--green) calc(var(--p)*1%),#ffffffaa 0)}
+.ring .ic{width:56px;height:56px;background:#fff;border-radius:50%;padding:6px}
+.seg{display:flex;flex-wrap:wrap;background:#efeadc;border-radius:18px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:48px;border-radius:14px;font-weight:700;min-width:52px}
+.seg button.on{background:#fff;color:var(--green-d);box-shadow:0 2px 6px #2f4a5c22}
+.switch{display:flex;align-items:center;justify-content:space-between;width:100%;gap:12px;text-align:left;padding:12px 0;border-bottom:1px solid #eee5d2}
+.switch span{display:flex;flex-direction:column}
+.switch small{color:var(--soft);font-weight:500}
+.switch i{flex:none;width:58px;height:34px;border-radius:20px;background:#d9d2c0;position:relative;transition:background .2s}
+.switch i::after{content:"";position:absolute;left:4px;top:4px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:left .2s}
+.switch i.on{background:var(--green)}
+.switch i.on::after{left:28px}
+.phead{display:flex;align-items:center;gap:14px;margin:10px 4px 6px}
+.phead img{width:70px;height:70px}
+.tips ul{margin:6px 0 0;padding-left:20px;font-weight:500;line-height:1.6}
+.updbar{position:fixed;left:12px;right:12px;bottom:96px;z-index:40;background:var(--ink);color:#fff;border-radius:22px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 8px 24px #0004}
+.updbar .btn{min-height:46px;padding:6px 16px}
+.welcome .box{max-width:440px;width:100%}
+.welcome .nam{width:130px;animation:bob 3s ease-in-out infinite}
+.welcome label{text-align:left}
+.btn.rec{background:#e05a5a;box-shadow:0 5px 0 #a83a3a;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.05)}}
+.foot{text-align:center;margin-top:22px}
+nav.bar button.on{background:var(--c1);color:var(--ink);font-weight:800}
+nav.bar button.on img{transform:scale(1.12)}
+.tile{transition:transform .15s}
+.overlay .box{max-height:92vh;overflow:auto}
+@media (max-width:480px){.hero{flex-direction:column-reverse;text-align:center;padding:18px}.hero .nam{width:120px}.bubble::after{display:none}.today b{font-size:19px}.ring{width:64px;height:64px}.ring .ic{width:46px;height:46px}}

@@ -11,7 +11,7 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* ---------- Lưu tiến độ ---------- */
-const DEF = { level: 2, stars: 0, stickers: 0, seen: {}, auto: false, repeat: false, vol: 1, muted: false, timer: 0, lastCat: 'animals', played: 0 };
+const DEF = { speed: 1, childName: '', onboarded: false, installHint: true, level: 2, stars: 0, stickers: 0, seen: {}, auto: false, repeat: false, vol: 1, muted: false, timer: 0, lastCat: 'animals', played: 0 };
 let S = DEF;
 try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem('benam') || '{}')); } catch (e) {}
 function save() { try { localStorage.setItem('benam', JSON.stringify(S)); } catch (e) {} }
@@ -71,26 +71,66 @@ function stop() {
 function ttsFallback(t, done) {
   const vs = window.speechSynthesis ? speechSynthesis.getVoices().filter(v => /^vi/i.test(v.lang)) : [];
   if (!vs.length) return done();
-  const u = new SpeechSynthesisUtterance(t); u.voice = vs[0]; u.lang = 'vi-VN'; u.rate = .85; u.pitch = 1.3;
+  const u = new SpeechSynthesisUtterance(t); u.voice = vs[0]; u.lang = 'vi-VN'; u.rate = .85 * S.speed; u.pitch = 1.3;
   u.onend = u.onerror = done; speechSynthesis.speak(u);
+}
+/* Co giãn tốc độ đọc mà không đổi cao độ giọng (WSOLA) */
+const clipCache = new Map();
+function wsola(x, r, sr) {
+  const N = sr >= 32000 ? 2048 : 1024, Hs = N >> 1, Ha = Hs * r, tol = Math.round(sr * 0.015);
+  const pad = new Float32Array(x.length + 2 * N + 2 * tol); pad.set(x, tol); x = pad;
+  const win = new Float32Array(N); for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
+  const outLen = Math.ceil((x.length) / r) + N, y = new Float32Array(outLen), w = new Float32Array(outLen);
+  let prev = tol;
+  for (let k = 0; ; k++) {
+    const target = Math.round(tol + k * Ha), outPos = k * Hs;
+    if (target + N + tol >= x.length || outPos + N >= outLen) break;
+    let best = target;
+    if (k > 0) {
+      const ref = prev + Hs; let bc = -Infinity;
+      for (let d = -tol; d <= tol; d += 1) {
+        const p = target + d; let c = 0;
+        for (let i = 0; i < N; i += 2) c += x[ref + i] * x[p + i];
+        if (c > bc) { bc = c; best = p; }
+      }
+    }
+    for (let i = 0; i < N; i++) { y[outPos + i] += x[best + i] * win[i]; w[outPos + i] += win[i]; }
+    prev = best;
+  }
+  const len = Math.round((x.length - 2 * N - 2 * tol) / r);
+  const out = new Float32Array(len);
+  for (let i = 0; i < len; i++) out[i] = w[i] > 1e-3 ? y[i] / w[i] : 0;
+  return out;
+}
+async function getClip(t) {
+  const c = ac(), uv = UV[t], a = A.audio[t], key = (uv || t) + '|' + S.speed;
+  if (clipCache.has(key)) return clipCache.get(key);
+  let data, sr;
+  if (uv) {
+    if (!bufs['u:' + uv]) bufs['u:' + uv] = await fetch(uv).then(r => r.arrayBuffer()).then(ab => new Promise((ok, no) => c.decodeAudioData(ab, ok, no)));
+    const b = bufs['u:' + uv]; data = b.getChannelData(0); sr = b.sampleRate;
+  } else if (a) {
+    const b = await loadGroup(a[0]); sr = b.sampleRate;
+    const s0 = Math.max(0, Math.floor(a[1] * sr)), s1 = Math.min(b.length, Math.ceil((a[1] + a[2]) * sr));
+    data = b.getChannelData(0).subarray(s0, s1);
+  } else return null;
+  if (S.speed !== 1) data = wsola(data, S.speed, sr);
+  const out = c.createBuffer(1, data.length, sr); out.copyToChannel(Float32Array.from(data), 0);
+  if (clipCache.size > 300) clipCache.delete(clipCache.keys().next().value);
+  clipCache.set(key, out);
+  return out;
 }
 function playOne(t, my) {
   return new Promise(res => {
-    const a = A.audio[t], c = ac(), uv = UV[t];
-    if (uv && c) {
-      if (c.state !== 'running') c.resume();
-      (bufs['u:' + uv] ? Promise.resolve(bufs['u:' + uv]) : fetch(uv).then(r => r.arrayBuffer()).then(ab => new Promise((ok, no) => c.decodeAudioData(ab, ok, no))).then(b => (bufs['u:' + uv] = b)))
-        .then(b => { if (my !== tok) return res(); const s = c.createBufferSource(); s.buffer = b; gain.gain.value = S.vol; s.connect(gain); s.onended = () => { if (cur === s) cur = null; res(); }; cur = s; s.start(0); })
-        .catch(() => { const el = new Audio(uv); el.onended = el.onerror = res; el.play().catch(res); });
-      return;
-    }
-    if (!a || !c) return ttsFallback(t, res);
+    const c = ac();
+    if (!c || (!UV[t] && !A.audio[t])) return ttsFallback(t, res);
     if (c.state !== 'running') c.resume();
-    loadGroup(a[0]).then(b => {
+    getClip(t).then(b => {
       if (my !== tok) return res();
+      if (!b) return ttsFallback(t, res);
       const s = c.createBufferSource(); s.buffer = b; gain.gain.value = S.vol;
       s.connect(gain); s.onended = () => { if (cur === s) cur = null; res(); };
-      cur = s; s.start(0, a[1], a[2]);
+      cur = s; s.start(0);
     }).catch(() => ttsFallback(t, res));
   });
 }
@@ -151,24 +191,58 @@ const hold = (el, ms, fn) => {
 };
 
 /* ---------- Trang chủ ---------- */
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function greeting() {
+  const h = new Date().getHours(), n = S.childName ? ' ' + S.childName : ' bạn nhỏ';
+  return (h < 11 ? 'Chào buổi sáng' : h < 14 ? 'Chào buổi trưa' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối') + n + '!';
+}
+function todayCat() {
+  const list = A.cats.filter(c => c.id !== 'numbers' && c.id !== 'letters' && c.items.length);
+  const d = new Date(); return list.length ? list[(d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate()) % list.length] : A.cats[0];
+}
 function home() {
-  const seen = Object.keys(S.seen).length;
-  screen('home', `<section class="hero"><div><small>🌱 Mỗi ngày một khám phá</small><h1>Chào bạn nhỏ!</h1><p>Mình là <b>Nam</b>. Mình cùng nghe, nhìn và chơi nhé!</p><button class="btn" id="startBtn">▶ Học tiếp: ${esc(CAT[S.lastCat].title)}</button></div><img class="nam" id="namHero" src="nam.svg" alt="Bạn Nam"></section>
-  <div class="row"><span class="pill">${ic('🌼')} ${seen} hình đã xem</span><span class="pill">${ic('⭐')} ${S.stars} ngôi sao</span><button class="pill" id="stk">${ic('🎁')} ${S.stickers} hình dán</button></div>
+  const seen = Object.keys(S.seen).length, tc = todayCat();
+  const tcSeen = Object.keys(S.seen).filter(k => k.startsWith(tc.id + ':')).length, tcN = pool(tc.id, true).length;
+  const showInstall = isIOS && !standalone && S.installHint;
+  screen('home', `<section class="hero"><div class="herotext"><small>🌱 Mỗi ngày một khám phá</small><h1>${esc(greeting())}</h1>
+   <div class="bubble">Mình là <b>Nam</b>. Mình cùng nghe, nhìn và chơi nhé!</div>
+   <button class="btn big" id="startBtn">▶ Học tiếp: ${esc(CAT[S.lastCat] ? CAT[S.lastCat].title : tc.title)}</button></div>
+   <img class="nam" id="namHero" src="nam.svg" alt="Bạn Nam – chạm để nghe chào"></section>
+  ${showInstall ? `<div class="install"><div>${ic('📲')}</div><div><b>Cài “Học cùng bé” lên màn hình chính</b><p>Bấm nút <b>Chia sẻ</b> <span class="share">⬆︎</span> ở thanh dưới Safari → chọn <b>“Thêm vào MH chính”</b>. App sẽ mở toàn màn hình và học được khi không có mạng.</p></div><button class="pill" id="hideInstall" aria-label="Ẩn hướng dẫn">✕</button></div>` : ''}
+  <div class="stats"><div>${ic('🌼')}<b>${seen}</b><small>hình đã xem</small></div><div>${ic('⭐')}<b>${S.stars}</b><small>ngôi sao</small></div><button id="stk">${ic('🎁')}<b>${S.stickers}</b><small>hình dán</small></button></div>
+  <button class="today" id="today" style="background:${PAL[2]}"><span class="ring" style="--p:${Math.round(100 * tcSeen / Math.max(1, tcN))}">${ic(tc.icon)}</span><span><small>Gợi ý hôm nay</small><b>${esc(tc.title)}</b><small>${tcSeen}/${tcN} hình • chạm để học</small></span><span class="go">›</span></button>
   <div class="quick">
    <button style="background:var(--c3)" data-go="stories">${ic('📖')}Truyện & thơ</button>
    <button style="background:var(--c2)" data-go="videos">${ic('🎬')}Video</button>
    <button style="background:var(--c4)" data-go="games">${ic('🧩')}Trò chơi</button>
    <button style="background:var(--c5)" id="drawBtn">${ic('🎨')}Bé vẽ</button></div>
   <h2>Thế giới quanh bé</h2>${catGrid()}
-  <p class="sub" style="text-align:center;margin-top:20px" id="offline">Không quảng cáo • Học offline • Giọng bé Nam</p>`);
-  $('#startBtn').onclick = () => openCat(S.lastCat);
+  <p class="sub foot" id="offline">Không quảng cáo • Học offline • Giọng bé Nam</p>`);
+  $('#startBtn').onclick = () => openCat(CAT[S.lastCat] ? S.lastCat : tc.id);
+  $('#today').onclick = () => openCat(tc.id);
   $('#namHero').onclick = e => { e.target.classList.remove('pop'); void e.target.offsetWidth; e.target.classList.add('pop'); say(L.hello); };
   $('#stk').onclick = stickerBook;
   $('#drawBtn').onclick = drawGame;
+  if ($('#hideInstall')) $('#hideInstall').onclick = () => { S.installHint = false; save(); home(); };
   M.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
   bindCatGrid();
   offlineLine();
+}
+/* Màn hình chào lần đầu */
+function onboarding(done) {
+  let lv = S.level;
+  const ov = document.createElement('div'); ov.className = 'overlay welcome';
+  ov.innerHTML = `<div class="box"><img src="nam.svg" alt="" class="nam"><h2>Chào mừng đến với<br>Học cùng bé!</h2>
+   <p>Bé cùng bạn <b>Nam</b> học tên con vật, xe cộ, màu sắc, số, chữ cái, nghe truyện và chơi trò chơi.</p>
+   <label>Tên của bé (không bắt buộc)<input id="obName" class="inp" maxlength="20" placeholder="Ví dụ: Bin" value="${esc(S.childName)}"></label>
+   <p style="margin:12px 0 6px;font-weight:700">Bé bao nhiêu tuổi?</p>
+   <div class="seg" id="obLv">${['1–2 tuổi', '2–3 tuổi', '3–5 tuổi'].map((t, i) => `<button data-lv="${i + 1}" class="${lv === i + 1 ? 'on' : ''}">${t}</button>`).join('')}</div>
+   <button class="btn big" id="obGo" style="margin-top:16px;width:100%">🎉 Bắt đầu học</button>
+   <p class="sub" style="margin-top:10px">Ba mẹ có thể đổi lại trong ⚙️ Góc ba mẹ.</p></div>`;
+  document.body.append(ov);
+  ov.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { lv = +b.dataset.lv; ov.querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('on', x === b)); });
+  ov.querySelector('#obGo').onclick = () => { S.childName = ov.querySelector('#obName').value.trim(); S.level = lv; S.onboarded = true; save(); ov.remove(); unlock(); say(L.hello); done(); };
 }
 function catGrid() {
   return '<div class="grid">' + A.cats.map((c, i) => {
@@ -504,34 +578,48 @@ function parentGate() {
   hold(ov.querySelector('#hb'), 2000, () => { ov.remove(); parents(); });
 }
 function parents() {
-  const lv = [['1–2 tuổi', 'Số 0–5, 2 lựa chọn'], ['2–3 tuổi', 'Số 0–20, 3 lựa chọn'], ['3–5 tuổi', 'Số 0–100, 4 lựa chọn']];
-  screen('', `<h2>⚙️ Góc ba mẹ</h2>
-  <div class="panel"><h3>Độ tuổi của bé</h3><div class="row" style="justify-content:flex-start">${lv.map((l, i) => `<button class="pill ${S.level === i + 1 ? 'on' : ''}" data-lv="${i + 1}">${l[0]}</button>`).join('')}</div><p class="sub">${lv[S.level - 1][1]}.</p></div>
-  <div class="panel"><h3>Giọng đọc bé Nam</h3><p>Toàn bộ lời đọc đã được ghi sẵn trong app nên chạy được khi không có mạng, giống nhau trên iPhone, iPad, Android và máy tính.</p>
-   <div class="row" style="justify-content:flex-start"><button class="pill ${S.repeat ? 'on' : ''}" id="rep">🔁 Đọc tên 2 lần</button><button class="pill ${S.auto ? 'on' : ''}" id="au">▶ Tự lật / tự đọc</button><button class="pill" id="test">🔊 Nghe thử</button></div>
-   <label>Âm lượng <input type="range" id="vol" min="0.3" max="1.5" step="0.1" value="${S.vol}"></label>
-   <p class="sub">iPhone: nếu không nghe thấy tiếng, hãy kiểm tra nút gạt im lặng và âm lượng (iOS 17 trở lên vẫn phát khi gạt im lặng).</p></div>
-  <div class="panel"><h3>⏱ Hẹn giờ nghỉ mắt</h3><div class="row" style="justify-content:flex-start">${[0, 10, 15, 20, 30].map(m => `<button class="pill ${S.timer === m ? 'on' : ''}" data-tm="${m}">${m ? m + ' phút' : 'Tắt'}</button>`).join('')}</div><p class="sub" id="tleft"></p></div>
-  <div class="panel"><h3>📶 Học offline</h3><p id="offStat">Đang kiểm tra…</p><div class="row" style="justify-content:flex-start"><button class="btn blue" id="dlv">⬇️ Tải tất cả video để xem offline</button></div>
-   <p class="sub">Cách cài trên iPhone/iPad: mở bằng Safari → nút Chia sẻ → “Thêm vào MH chính”. Mở app một lần khi có mạng, chờ báo “Sẵn sàng offline”, sau đó dùng không cần mạng.</p></div>
-  <div class="panel"><h3>✏️ Nội dung của bé</h3><p>Thêm chủ đề, hình, truyện mới bằng ảnh chụp và giọng ba mẹ; sửa, xóa, hoặc ẩn bớt nội dung có sẵn.</p><button class="btn" id="edit">✏️ Soạn nội dung</button></div>
-  <div class="panel"><h3>📊 Tiến độ</h3><p>🌼 ${Object.keys(S.seen).length} hình đã xem • ⭐ ${S.stars} ngôi sao • 🎁 ${S.stickers}/${A.stickers.length} hình dán</p>
+  const lv = [['1–2 tuổi', 'Số 0–5 • 2 lựa chọn'], ['2–3 tuổi', 'Số 0–20 • 3 lựa chọn'], ['3–5 tuổi', 'Số 0–100 • 4 lựa chọn']];
+  const sp = [[0.8, '🐢 Chậm'], [1, '🙂 Vừa'], [1.15, '🐇 Nhanh']];
+  const sw = (id, on, label, sub) => `<button class="switch" id="${id}" role="switch" aria-checked="${on}"><span><b>${label}</b><small>${sub}</small></span><i class="${on ? 'on' : ''}"></i></button>`;
+  screen('', `<div class="phead"><img src="nam.svg" alt=""><div><h2 style="margin:0">Góc ba mẹ</h2><p class="sub">Cài đặt, soạn nội dung và theo dõi bé${S.childName ? ' ' + esc(S.childName) : ''}.</p></div></div>
+  <div class="panel"><h3>👶 Bé của bạn</h3><label>Tên bé<input id="cname" class="inp" maxlength="20" placeholder="Ví dụ: Bin" value="${esc(S.childName)}"></label>
+   <p style="margin:10px 0 6px;font-weight:700">Độ tuổi</p><div class="seg">${lv.map((l, i) => `<button data-lv="${i + 1}" class="${S.level === i + 1 ? 'on' : ''}">${l[0]}</button>`).join('')}</div><p class="sub">${lv[S.level - 1][1]}</p></div>
+  <div class="panel"><h3>🔊 Giọng đọc</h3>
+   <p style="margin:4px 0 6px;font-weight:700">Tốc độ đọc</p><div class="seg">${sp.map(x => `<button data-sp="${x[0]}" class="${S.speed === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div>
+   <label style="margin-top:14px">Âm lượng <input type="range" id="vol" min="0.3" max="1.5" step="0.1" value="${S.vol}"></label>
+   ${sw('rep', S.repeat, 'Đọc tên 2 lần', 'Bé nghe lại thêm một lần')}
+   ${sw('au', S.auto, 'Tự lật / tự đọc', 'Tự chuyển hình và trang truyện')}
+   <div class="row" style="justify-content:flex-start"><button class="btn alt" id="test">▶ Nghe thử</button><button class="btn alt" id="myvoice">🎙 Ghi giọng ba mẹ</button></div>
+   <p class="sub">Giọng ba mẹ ghi âm sẽ được dùng thay giọng bé Nam cho hình đó. iPhone không có tiếng: kiểm tra nút gạt im lặng và âm lượng.</p></div>
+  <div class="panel"><h3>✏️ Nội dung của bé</h3><p>Thêm chủ đề, hình, truyện bằng ảnh chụp và giọng ba mẹ; sửa, xóa hoặc ẩn bớt nội dung có sẵn.</p><button class="btn" id="edit">✏️ Soạn nội dung</button></div>
+  <div class="panel"><h3>⏱ Hẹn giờ nghỉ mắt</h3><div class="seg">${[0, 10, 15, 20, 30].map(m => `<button data-tm="${m}" class="${S.timer === m ? 'on' : ''}">${m ? m + "'" : 'Tắt'}</button>`).join('')}</div><p class="sub" id="tleft">Hết giờ, app nhắc bé nghỉ và cần ba mẹ giữ nút để học tiếp.</p></div>
+  <div class="panel"><h3>📶 Offline & cài đặt</h3><p id="offStat">Đang kiểm tra…</p>
+   <div class="row" style="justify-content:flex-start"><button class="btn alt" id="dlv">⬇️ Tải lại video offline</button><button class="btn alt" id="upd">🔄 Kiểm tra bản mới</button></div>
+   <p class="sub">${isIOS ? (standalone ? '✅ App đã được cài trên màn hình chính.' : 'Cài lên iPhone/iPad: Safari → nút Chia sẻ → “Thêm vào MH chính”.') : 'Trên Android/máy tính: menu trình duyệt → “Cài đặt ứng dụng”.'}</p></div>
+  <div class="panel"><h3>📊 Tiến độ của bé</h3><div class="stats" style="margin:6px 0 12px"><div>${ic('🌼')}<b>${Object.keys(S.seen).length}</b><small>hình đã xem</small></div><div>${ic('⭐')}<b>${S.stars}</b><small>ngôi sao</small></div><div>${ic('🎁')}<b>${S.stickers}/${A.stickers.length}</b><small>hình dán</small></div></div>
    <button class="pill" id="reset">Xóa tiến độ</button></div>
-  <div class="panel"><h3>Học cùng bé</h3><p>Với bé dưới 2 tuổi, ba mẹ nên ngồi cùng, chỉ vào hình và nói theo bé Nam. Mỗi lần học ngắn 5–10 phút, nghỉ khi bé mệt và ưu tiên chơi thật ngoài đời.</p></div>
-  <div class="panel"><h3>Ghi công</h3><p class="sub">Hình minh họa: Twemoji (CC-BY 4.0, Twitter Inc. và cộng đồng). Phông chữ Baloo 2 (SIL OFL). Giọng đọc tổng hợp từ mô hình VAIS-1000 (CC-BY 4.0) chạy bằng Piper, chỉnh thành giọng trẻ em. Phiên bản ${A.version}.</p></div>`);
+  <div class="panel tips"><h3>💡 Học cùng bé hiệu quả</h3><ul><li>Bé dưới 2 tuổi: ba mẹ ngồi cùng, chỉ vào hình và nói theo bé Nam.</li><li>Mỗi lần 5–10 phút, nghỉ khi bé mệt.</li><li>Chụp ảnh đồ vật thật trong nhà để bé nhận ra ngoài đời.</li><li>Ưu tiên vận động và chơi thật sau giờ học.</li></ul></div>
+  <div class="panel"><h3>Ghi công</h3><p class="sub">Hình minh họa: Twemoji (CC-BY 4.0). Phông chữ Baloo 2 (SIL OFL). Giọng bé Nam tổng hợp từ mô hình VAIS-1000 (CC-BY 4.0) bằng Piper. Phiên bản ${A.version}.</p></div>`);
   M.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { S.level = +b.dataset.lv; save(); parents(); });
+  M.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { S.speed = +b.dataset.sp; save(); parents(); say(L.good1); });
   M.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { S.timer = +b.dataset.tm; save(); startTimer(); parents(); });
+  $('#cname').onchange = e => { S.childName = e.target.value.trim(); save(); toast('Đã lưu tên bé'); };
   $('#rep').onclick = () => { S.repeat = !S.repeat; save(); parents(); };
   $('#au').onclick = () => { S.auto = !S.auto; save(); parents(); };
   $('#test').onclick = () => say(L.hello);
+  $('#myvoice').onclick = () => { editorHome(); toast('Chọn một chủ đề có sẵn → bấm “Hình” → 🎙'); };
   $('#edit').onclick = editorHome;
   $('#vol').oninput = e => { S.vol = +e.target.value; save(); };
   $('#vol').onchange = () => say('Con mèo');
-  $('#reset').onclick = e => { const b = e.currentTarget; if (b.dataset.sure) { S = Object.assign({}, DEF); save(); parents(); toast('Đã xóa tiến độ'); } else { b.dataset.sure = 1; b.textContent = 'Bấm lần nữa để xóa hẳn'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Xóa tiến độ'; } }, 4000); } };
+  $('#reset').onclick = e => { const b = e.currentTarget; if (b.dataset.sure) { const keep = { childName: S.childName, level: S.level, speed: S.speed, onboarded: true }; S = Object.assign({}, DEF, keep); save(); parents(); toast('Đã xóa tiến độ'); } else { b.dataset.sure = 1; b.textContent = 'Bấm lần nữa để xóa hẳn'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Xóa tiến độ'; } }, 4000); } };
   $('#dlv').onclick = async () => {
     const b = $('#dlv'); b.disabled = true; let ok = 0;
     for (const [i, v] of A.videos.entries()) { b.textContent = `Đang tải video ${i + 1}/${A.videos.length}…`; if (await cacheVideo(v)) ok++; }
-    b.textContent = `✓ Đã có ${ok}/${A.videos.length} video offline`; b.disabled = false; offlineStatus();
+    b.textContent = `✓ Có ${ok}/${A.videos.length} video offline`; b.disabled = false; offlineStatus();
+  };
+  $('#upd').onclick = async () => {
+    if (!navigator.onLine) return toast('Cần có mạng để kiểm tra bản mới');
+    try { const r = await navigator.serviceWorker.getRegistration(); if (r) { await r.update(); toast(r.installing || r.waiting ? 'Đang tải bản mới…' : 'Bạn đang dùng bản mới nhất ✓'); } else toast('Bạn đang dùng bản mới nhất ✓'); } catch (e) { toast('Chưa kiểm tra được'); }
   };
   if (timerEnd) $('#tleft').textContent = 'Còn khoảng ' + Math.max(0, Math.ceil((timerEnd - Date.now()) / 60000)) + ' phút.';
   offlineStatus();
@@ -571,7 +659,14 @@ function rest() {
 
 /* ---------- Khởi động ---------- */
 let swOK = false;
+let hadController = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) { hadController = true; return; }
+    const d = document.createElement('div'); d.className = 'updbar';
+    d.innerHTML = '🎉 Đã có bản mới của app! <button class="btn">Mở bản mới</button>';
+    d.querySelector('button').onclick = () => location.reload(); document.body.append(d);
+  });
   navigator.serviceWorker.register('./sw.js').then(() => { swOK = true; return navigator.serviceWorker.ready; }).then(async () => {
     setTimeout(offlineLine, 4000);
     if (navigator.onLine) { for (const v of A.videos) await cacheVideo(v); }
@@ -584,4 +679,4 @@ preload('common');
 startTimer();
 fetch('img/emoji.json').then(r => r.json()).then(j => {
   for (const [f, svg] of Object.entries(j)) IMG[f] = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
-}).catch(() => {}).then(() => loadUser()).catch(() => {}).then(() => { drawBar(); home(); });
+}).catch(() => {}).then(() => loadUser()).catch(() => {}).then(() => { drawBar(); home(); if (!S.onboarded) onboarding(home); });

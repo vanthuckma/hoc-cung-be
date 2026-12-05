@@ -3,7 +3,7 @@
 'use strict';
 const UIMG = {}, UV = {};          // id ảnh -> blob URL; chữ -> blob URL giọng ghi âm
 let UDB = null, UC = null;         // IndexedDB, nội dung người dùng
-const UDEF = () => ({ cats: [], stories: [], hidden: [], hiddenItems: {}, hiddenStories: [] });
+const UDEF = () => ({ cats: [], stories: [], hidden: [], hiddenItems: {}, hiddenStories: [], voiceOver: {} });
 
 function udb() {
   if (UDB) return Promise.resolve(UDB);
@@ -34,6 +34,7 @@ async function loadUser() {
   catch (e) { UC = UDEF(); return; }
   const ids = new Set();
   UC.cats.forEach(c => { if (c.icon && c.icon.startsWith('m:')) ids.add(c.icon.slice(2)); c.items.forEach(it => { if (it[0].startsWith('m:')) ids.add(it[0].slice(2)); if (it[3]) ids.add(it[3]); }); });
+  Object.values(UC.voiceOver || {}).forEach(id => ids.add(id));
   UC.stories.forEach(s => { if (s.icon.startsWith('m:')) ids.add(s.icon.slice(2)); s.pages.forEach(p => { if (p.img.startsWith('m:')) ids.add(p.img.slice(2)); if (p.voice) ids.add(p.voice); }); });
   await Promise.all([...ids].map(async id => { const b = await getMedia(id).catch(() => null); if (b) UIMG[id] = URL.createObjectURL(b); }));
   applyUser();
@@ -41,6 +42,8 @@ async function loadUser() {
 function applyUser() {
   if (!BUILTIN.cats) { BUILTIN.cats = A.cats.map(c => Object.assign({}, c, { items: c.items.slice() })); BUILTIN.stories = A.stories.slice(); BUILTIN.quiz = A.quizCats.slice(); }
   for (const k of Object.keys(UV)) delete UV[k];
+  if (typeof clipCache !== 'undefined') clipCache.clear();
+  for (const [t, id] of Object.entries(UC.voiceOver || {})) if (UIMG[id]) UV[t] = UIMG[id];
   const cats = BUILTIN.cats.filter(c => !UC.hidden.includes(c.id)).map(c => Object.assign({}, c, { items: c.items.filter(it => !(UC.hiddenItems[c.id] || []).includes(it[1])) }));
   const mine = UC.cats.map(c => ({ id: c.id, icon: c.icon || '⭐', title: c.title, custom: true, items: c.items.map(it => [it[0], it[1], it[2]]) }));
   UC.cats.forEach(c => c.items.forEach(it => { if (it[3] && UIMG[it[3]]) UV[it[1]] = UIMG[it[3]]; }));
@@ -108,7 +111,7 @@ function editorHome() {
   <h2>Truyện của bé</h2>
   <div class="grid"><button class="tile" style="background:#fff;border:3px dashed #cfc6ae" id="addStory"><span class="numbtn">＋</span><b>Thêm truyện</b></button>
   ${UC.stories.map((s, i) => `<button class="tile" style="background:${PAL[(i + 2) % 6]}" data-es="${s.id}">${ic(s.icon)}<b>${esc(s.title)}</b><small>${s.pages.length} trang • sửa</small></button>`).join('')}</div>
-  <h2>Nội dung có sẵn</h2><p class="sub">Bấm để ẩn/hiện chủ đề. Mở một chủ đề để ẩn từng hình.</p>
+  <h2>Nội dung có sẵn</h2><p class="sub">Ẩn/hiện cả chủ đề, hoặc bấm <b>Hình</b> để ghi giọng ba mẹ và ẩn từng hình.</p>
   <div class="grid">${bi.filter(c => c.id !== 'numbers' && c.id !== 'letters').map((c, i) => { const off = UC.hidden.includes(c.id), nh = (UC.hiddenItems[c.id] || []).length;
     return `<div class="tile" style="background:${off ? '#eee' : PAL[i % 6]};opacity:${off ? .55 : 1}">${ic(c.icon)}<b>${esc(c.title)}</b><small>${off ? 'Đang ẩn' : nh ? `Ẩn ${nh} hình` : 'Đang hiện'}</small><div class="row" style="margin:6px 0 0"><button class="pill" data-tg="${c.id}">${off ? 'Hiện' : 'Ẩn'}</button>${off ? '' : `<button class="pill" data-hi="${c.id}">Hình</button>`}</div></div>`; }).join('')}</div>
   <div class="panel"><h3>Truyện có sẵn</h3><div class="row" style="justify-content:flex-start">${BUILTIN.stories.map(s => { const off = UC.hiddenStories.includes(s[1]); return `<button class="pill ${off ? '' : 'on'}" data-hs="${esc(s[1])}">${off ? '🙈' : '👁'} ${esc(s[1])}</button>`; }).join('')}</div></div>
@@ -128,10 +131,42 @@ async function commit() { try { await saveUC(); } catch (e) { toast('Không lưu
 
 function hideItems(cid) {
   const c = BUILTIN.cats.find(x => x.id === cid), hid = UC.hiddenItems[cid] || [];
-  screen('', `<div class="row sp"><button class="pill" id="back">‹ Soạn nội dung</button><b>${esc(c.title)}</b><span></span></div><p class="sub">Bấm vào hình để ẩn hoặc hiện lại.</p>
-  <div class="grid">${c.items.map((it, i) => `<button class="tile" data-i="${i}" style="background:${hid.includes(it[1]) ? '#eee' : PAL[i % 6]};opacity:${hid.includes(it[1]) ? .45 : 1}">${pic(it[0], 'ic')}<b>${esc(it[1])}</b><small>${hid.includes(it[1]) ? '🙈 Đang ẩn' : '👁 Đang hiện'}</small></button>`).join('')}</div>`);
+  screen('', `<div class="row sp"><button class="pill" id="back">‹ Soạn nội dung</button><b>${esc(c.title)}</b><span></span></div>
+  <p class="sub">Bấm <b>🎙</b> để ghi giọng ba mẹ đọc tên hình (thay giọng bé Nam). Bấm <b>👁</b> để ẩn hoặc hiện lại hình.</p>
+  <div class="grid">${c.items.map((it, i) => { const off = hid.includes(it[1]), vo = UC.voiceOver[it[1]];
+    return `<div class="tile" style="background:${off ? '#eee' : PAL[i % 6]};opacity:${off ? .5 : 1}">${pic(it[0], 'ic')}<b>${esc(it[1])}</b><small>${vo ? '🎙 Giọng ba mẹ' : 'Giọng bé Nam'}</small>
+    <div class="row" style="margin:6px 0 0;gap:6px"><button class="pill" data-rv="${i}" aria-label="Ghi giọng">🎙</button><button class="pill" data-i="${i}" aria-label="Ẩn hoặc hiện">${off ? '🙈' : '👁'}</button></div></div>`; }).join('')}</div>`);
   $('#back').onclick = editorHome;
   M.querySelectorAll('[data-i]').forEach(b => b.onclick = async () => { const n = c.items[+b.dataset.i][1], h = UC.hiddenItems[cid] || []; UC.hiddenItems[cid] = h.includes(n) ? h.filter(x => x !== n) : [...h, n]; await commit(); hideItems(cid); });
+  M.querySelectorAll('[data-rv]').forEach(b => b.onclick = () => { const it = c.items[+b.dataset.rv]; voiceDialog(it[1], it[0], () => hideItems(cid)); });
+}
+/* Hộp ghi giọng ba mẹ cho một câu/tên có sẵn */
+function voiceDialog(text, art, done) {
+  stop();
+  const ov = document.createElement('div'); ov.className = 'overlay';
+  let blob = null, url = UC.voiceOver[text] ? UIMG[UC.voiceOver[text]] : null, recording = false;
+  ov.innerHTML = `<div class="box"><div style="width:120px;height:120px;margin:auto">${pic(art, 'ic').replace('class="ic', 'style="width:120px;height:120px" class="ic')}</div>
+   <h2 style="margin:8px 0">${esc(text)}</h2><p class="sub">Bấm ⏺, đọc rõ tên rồi bấm ⏹. Nghe thử, ưng thì bấm Lưu.</p>
+   <div class="row"><button class="btn" id="vr">⏺ Ghi âm</button><button class="pill" id="vp">▶ Nghe</button><button class="pill" id="vn">🔊 Giọng bé Nam</button></div>
+   <div class="row"><button class="btn blue" id="vs">✓ Lưu</button>${url ? '<button class="pill" id="vd">↺ Dùng lại giọng bé Nam</button>' : ''}<button class="pill" id="vc">Đóng</button></div></div>`;
+  document.body.append(ov);
+  const q = s => ov.querySelector(s), close = () => { if (recording) stopRec(); ov.remove(); done && done(); };
+  q('#vp').disabled = !url;
+  q('#vn').onclick = () => { const keep = UV[text]; delete UV[text]; clipCache.clear(); say(text, () => { if (keep) UV[text] = keep; clipCache.clear(); }); };
+  q('#vr').onclick = async () => {
+    if (!recording) { if (await startRec()) { recording = true; q('#vr').textContent = '⏹ Dừng ghi'; q('#vr').classList.add('rec'); } }
+    else { recording = false; q('#vr').textContent = '⏺ Ghi lại'; q('#vr').classList.remove('rec'); blob = await stopRec(); if (blob) { url = URL.createObjectURL(blob); q('#vp').disabled = false; playBlobURL(url); } }
+  };
+  q('#vp').onclick = () => url && playBlobURL(url);
+  q('#vs').onclick = async () => {
+    if (recording) { blob = await stopRec(); recording = false; }
+    if (!blob) return close();
+    const id = uid(); await putMedia(id, blob); UIMG[id] = URL.createObjectURL(blob);
+    if (UC.voiceOver[text]) delMedia(UC.voiceOver[text]);
+    UC.voiceOver[text] = id; await commit(); toast('Đã lưu giọng ba mẹ ✓'); close();
+  };
+  if (q('#vd')) q('#vd').onclick = async () => { delMedia(UC.voiceOver[text]); delete UC.voiceOver[text]; await commit(); toast('Đã dùng lại giọng bé Nam'); close(); };
+  q('#vc').onclick = close;
 }
 
 function editCat(c, isNew) {
