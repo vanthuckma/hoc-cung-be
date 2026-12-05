@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tạo video truyện MP4: hình minh họa chuyển động + lời kể giọng bé Nam + phụ đề + nhạc nền nhẹ."""
+"""Tạo video truyện MP4: hình minh họa chuyển động + lời kể giọng bé trai + phụ đề + nhạc nền nhẹ."""
 import os, sys, json, subprocess, math, io
 import numpy as np, soundfile as sf
 from PIL import Image, ImageDraw, ImageFont, ImageFilter

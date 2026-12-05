@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Nội dung app 'Học cùng bé Nam'. Mỗi hình trong một chủ đề là duy nhất (không trùng emoji)."""
+"""Nội dung app 'Học cùng bé'. Mỗi hình trong một chủ đề là duy nhất (không trùng emoji)."""
 
 CATS = [
  # id, icon, title, items [emoji, name]
@@ -121,13 +121,13 @@ STORIES = [
  ["🐱","Mèo con đi chơi",[["🐱","Mèo con thức dậy. Meo meo!"],["🌷","Mèo con ngắm bông hoa xinh."],["🐶","Mèo con gặp bạn chó. Gâu gâu, chào mèo!"],["🦋","Hai bạn cùng chạy theo chú bướm."],["🏠","Chiều rồi, mèo con về nhà."]]],
  ["🐥","Gà con tìm mẹ",[["🐥","Gà con kêu chiếp chiếp."],["🌳","Gà con đi qua cây xanh."],["🦆","Gà con hỏi bạn vịt: mẹ tớ đâu?"],["🐔","A! Mẹ gà đây rồi. Cục ta cục tác!"],["💛","Gà con vui bên mẹ."]]],
  ["🚗","Chiếc xe màu đỏ",[["🚗","Đây là chiếc ô tô màu đỏ."],["🚦","Đèn đỏ. Xe dừng lại."],["🟢","Đèn xanh. Xe đi nào!"],["🏠","Xe đã về đến nhà."]]],
- ["🍎","Một ngày trong vườn",[["🍎","Nam thấy một quả táo đỏ."],["🍌","Nam thấy quả chuối vàng."],["🍓","Nam thấy quả dâu xinh xinh."],["🧺","Nam cùng mẹ hái quả vào giỏ."]]],
- ["🪥","Nam đánh răng",[["🌅","Buổi sáng, Nam thức dậy."],["🪥","Nam cầm bàn chải, đánh răng thật kỹ."],["🦷","Răng trắng tinh, sạch bong."],["😁","Nam cười thật tươi. Hi hi!"]]],
+ ["🍎","Một ngày trong vườn",[["🍎","Bé thấy một quả táo đỏ."],["🍌","Bé thấy quả chuối vàng."],["🍓","Bé thấy quả dâu xinh xinh."],["🧺","Bé cùng mẹ hái quả vào giỏ."]]],
+ ["🪥","Bé đánh răng",[["🌅","Buổi sáng, bé thức dậy."],["🪥","Bé cầm bàn chải, đánh răng thật kỹ."],["🦷","Răng trắng tinh, sạch bong."],["😁","Bé cười thật tươi. Hi hi!"]]],
  ["🐘","Voi con tắm",[["🐘","Voi con đi ra suối."],["💧","Voi con hút nước bằng cái vòi dài."],["🌈","Voi phun nước lên cao. Có cầu vồng kìa!"],["😊","Voi con tắm xong, mát quá!"]]],
  ["🚒","Xe cứu hỏa dũng cảm",[["🚒","Xe cứu hỏa màu đỏ. Ò e ò e!"],["🔥","Ở kia có đám cháy nhỏ."],["💧","Chú lính cứu hỏa phun nước. Xì xì!"],["👏","Lửa tắt rồi. Cảm ơn chú lính cứu hỏa!"]]],
- ["🌙","Chúc bé ngủ ngon",[["🌙","Trời tối rồi. Mặt trăng lên cao."],["⭐","Các ngôi sao lấp lánh."],["🧸","Nam ôm gấu bông lên giường."],["😴","Chúc bạn ngủ ngon nhé!"]]],
+ ["🌙","Chúc bé ngủ ngon",[["🌙","Trời tối rồi. Mặt trăng lên cao."],["⭐","Các ngôi sao lấp lánh."],["🧸","Bé ôm gấu bông lên giường."],["😴","Chúc bạn ngủ ngon nhé!"]]],
  ["🐢","Rùa và bạn ốc",[["🐢","Bạn rùa đi chậm chậm."],["🐌","Bạn ốc sên còn đi chậm hơn."],["🌧️","Trời mưa rồi! Hai bạn trốn vào nhà mình."],["☀️","Mưa tạnh, hai bạn lại đi chơi."]]],
- ["🚅","Đi tàu cùng bố",[["🚉","Nam và bố đến nhà ga."],["🎫","Bố mua hai vé tàu."],["🚅","Tàu đến rồi! Vù vù!"],["🌳","Nam ngồi nhìn cây xanh chạy qua cửa sổ."],["👋","Đến nơi rồi. Tạm biệt tàu nhé!"]]],
+ ["🚅","Đi tàu cùng bố",[["🚉","Bé và bố đến nhà ga."],["🎫","Bố mua hai vé tàu."],["🚅","Tàu đến rồi! Vù vù!"],["🌳","Bé ngồi nhìn cây xanh chạy qua cửa sổ."],["👋","Đến nơi rồi. Tạm biệt tàu nhé!"]]],
 ]
 
 POEMS = [
@@ -157,9 +157,9 @@ POEMS = [
  ["🐰","Thỏ biết cảm ơn","Bạn cho củ cà rốt\nThỏ nói cảm ơn\nHai bạn cùng ăn\nVui ơi là vui."],
 ]
 
-# Câu nói chung của bé Nam
+# Câu nói chung (giọng bé trai)
 LINES = {
- "hello": "Chào bạn nhỏ! Mình là Nam. Hôm nay mình cùng học và chơi nhé!",
+ "hello": "Chào bạn nhỏ! Hôm nay mình cùng học và chơi nhé!",
  "good1": "Đúng rồi! Bạn giỏi quá!", "good2": "Hoan hô! Tuyệt vời!", "good3": "Giỏi lắm! Bạn đúng rồi!",
  "try1": "Chưa đúng rồi. Bạn thử lại nhé!", "try2": "Gần đúng rồi! Thử lại nào!",
  "which_call": "Con gì kêu thế nhỉ?", "count_q": "Bạn đếm xem có bao nhiêu nhé!",

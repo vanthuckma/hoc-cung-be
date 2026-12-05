@@ -100,7 +100,7 @@ def main():
         subprocess.run(['rsvg-convert', '-w', str(s), '-h', str(s), '/tmp/icon.svg', '-o', f'{SITE}/icon-{s}.png'], check=True)
     json.dump({"name": "Học cùng bé", "short_name": "Học cùng bé", "lang": "vi", "id": "./", "start_url": "./", "scope": "./",
                "display": "standalone", "orientation": "any", "background_color": "#fbf6ea", "theme_color": "#fbf6ea",
-               "description": "Bé học và chơi tiếng Việt cùng bạn Nam, chạy offline.",
+               "description": "Bé học và chơi tiếng Việt, giọng bé trai, chạy offline.",
                "icons": [{"src": "./icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]},
               open(f'{SITE}/manifest.json', 'w'), ensure_ascii=False, indent=1)
 

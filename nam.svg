@@ -2,7 +2,7 @@
 <ellipse cx="100" cy="190" rx="62" ry="8" fill="#000" opacity=".08"/>
 <path d="M48 200 Q50 150 100 146 Q150 150 152 200Z" fill="#3d7cc9"/>
 <path d="M78 150 Q100 166 122 150 L118 146 Q100 156 82 146Z" fill="#fff" opacity=".9"/>
-<circle cx="100" cy="176" r="12" fill="#ffd166"/><text x="100" y="181" font-family="Arial,sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#2f4a5c">N</text>
+<path d="M100 163l3.8 7.8 8.6 1.2-6.2 6 1.5 8.5-7.7-4-7.7 4 1.5-8.5-6.2-6 8.6-1.2z" fill="#ffd166"/>
 <rect x="88" y="128" width="24" height="22" rx="8" fill="#f6c9a4"/>
 <circle cx="42" cy="92" r="14" fill="#f6c9a4"/><circle cx="158" cy="92" r="14" fill="#f6c9a4"/>
 <circle cx="42" cy="92" r="7" fill="#eaa985"/><circle cx="158" cy="92" r="7" fill="#eaa985"/>

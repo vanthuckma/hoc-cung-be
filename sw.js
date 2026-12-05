@@ -1,6 +1,6 @@
-// Phiên bản 20261205-2300
-/* Học cùng bé Nam – service worker: học offline toàn bộ (âm thanh, hình ảnh, video) */
-importScripts('./precache.js?v=20261205-2300'); // self.PRECACHE = [...], self.VERSION = '...'
+// Phiên bản 20261205-2309
+/* Học cùng bé – service worker: học offline toàn bộ (âm thanh, hình ảnh, video) */
+importScripts('./precache.js?v=20261205-2309'); // self.PRECACHE = [...], self.VERSION = '...'
 const CORE = 'benam-core-' + self.VERSION;
 const VIDEO = 'benam-video-v1';
 

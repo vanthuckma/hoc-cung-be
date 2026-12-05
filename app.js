@@ -8,6 +8,7 @@ const CAT = Object.fromEntries(A.cats.map(c => [c.id, c]));
 const lower1 = s => s ? s[0].toLowerCase() + s.slice(1) : s;
 const rnd = n => Math.floor(Math.random() * n);
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const nm = t => S.childName ? String(t).replace(/(?<![\p{L}])(?<![Ee]m )([Bb])é(?![\p{L}])(?! xíu| nhỏ\b)/gu, S.childName) : t;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* ---------- Lưu tiến độ ---------- */
@@ -37,9 +38,22 @@ function pic(e, cls = 'art') {
   return u ? `<img class="${cls}" src="${u}" alt="" draggable="false">` : `<span class="${cls} emo">${e}</span>`;
 }
 const ic = e => pic(e, 'ic');
+let MASCOT = 'nam.svg', mascotSrc = null;
+function updateMascot() {
+  const go = () => {
+    const L0 = (S.childName || '').trim().charAt(0).toUpperCase();
+    const badge = L0 ? `<circle cx="100" cy="176" r="15" fill="#ffd166"/><text x="100" y="182" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="700" text-anchor="middle" fill="#2f4a5c">${esc(L0)}</text>` : null;
+    const svg = badge ? mascotSrc.replace(/<path d="M100 163[^>]*\/>/, badge) : mascotSrc;
+    if (MASCOT.startsWith('blob:')) URL.revokeObjectURL(MASCOT);
+    MASCOT = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    document.querySelectorAll('img.mascot').forEach(i => { i.src = MASCOT; });
+  };
+  if (mascotSrc) return go();
+  fetch('nam.svg').then(r => r.text()).then(t => { mascotSrc = t; go(); }).catch(() => {});
+}
 const IMG = {};
 
-/* ---------- Âm thanh: giọng bé Nam ghi sẵn (Web Audio) ---------- */
+/* ---------- Âm thanh: giọng bé trai ghi sẵn (Web Audio) ---------- */
 let ctx = null, cur = null, tok = 0, gain = null;
 const bufs = {}, loading = {};
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} // iPhone: vẫn nghe khi gạt im lặng (iOS 17+)
@@ -206,9 +220,9 @@ function home() {
   const tcSeen = Object.keys(S.seen).filter(k => k.startsWith(tc.id + ':')).length, tcN = pool(tc.id, true).length;
   const showInstall = isIOS && !standalone && S.installHint;
   screen('home', `<section class="hero"><div class="herotext"><small>🌱 Mỗi ngày một khám phá</small><h1>${esc(greeting())}</h1>
-   <div class="bubble">Mình là <b>Nam</b>. Mình cùng nghe, nhìn và chơi nhé!</div>
+   <div class="bubble">Hôm nay mình cùng nghe, nhìn và chơi nhé!</div>
    <button class="btn big" id="startBtn">▶ Học tiếp: ${esc(CAT[S.lastCat] ? CAT[S.lastCat].title : tc.title)}</button></div>
-   <img class="nam" id="namHero" src="nam.svg" alt="Bạn Nam – chạm để nghe chào"></section>
+   <img class="nam mascot" id="namHero" src="${MASCOT}" alt="Bạn nhỏ – chạm để nghe chào"></section>
   ${showInstall ? `<div class="install"><div>${ic('📲')}</div><div><b>Cài “Học cùng bé” lên màn hình chính</b><p>Bấm nút <b>Chia sẻ</b> <span class="share">⬆︎</span> ở thanh dưới Safari → chọn <b>“Thêm vào MH chính”</b>. App sẽ mở toàn màn hình và học được khi không có mạng.</p></div><button class="pill" id="hideInstall" aria-label="Ẩn hướng dẫn">✕</button></div>` : ''}
   <div class="stats"><div>${ic('🌼')}<b>${seen}</b><small>hình đã xem</small></div><div>${ic('⭐')}<b>${S.stars}</b><small>ngôi sao</small></div><button id="stk">${ic('🎁')}<b>${S.stickers}</b><small>hình dán</small></button></div>
   <button class="today" id="today" style="background:${PAL[2]}"><span class="ring" style="--p:${Math.round(100 * tcSeen / Math.max(1, tcN))}">${ic(tc.icon)}</span><span><small>Gợi ý hôm nay</small><b>${esc(tc.title)}</b><small>${tcSeen}/${tcN} hình • chạm để học</small></span><span class="go">›</span></button>
@@ -218,7 +232,7 @@ function home() {
    <button style="background:var(--c4)" data-go="games">${ic('🧩')}Trò chơi</button>
    <button style="background:var(--c5)" id="drawBtn">${ic('🎨')}Bé vẽ</button></div>
   <h2>Thế giới quanh bé</h2>${catGrid()}
-  <p class="sub foot" id="offline">Không quảng cáo • Học offline • Giọng bé Nam</p>`);
+  <p class="sub foot" id="offline">Không quảng cáo • Học offline • Giọng bé trai tiếng Việt</p>`);
   $('#startBtn').onclick = () => openCat(CAT[S.lastCat] ? S.lastCat : tc.id);
   $('#today').onclick = () => openCat(tc.id);
   $('#namHero').onclick = e => { e.target.classList.remove('pop'); void e.target.offsetWidth; e.target.classList.add('pop'); say(L.hello); };
@@ -233,8 +247,8 @@ function home() {
 function onboarding(done) {
   let lv = S.level;
   const ov = document.createElement('div'); ov.className = 'overlay welcome';
-  ov.innerHTML = `<div class="box"><img src="nam.svg" alt="" class="nam"><h2>Chào mừng đến với<br>Học cùng bé!</h2>
-   <p>Bé cùng bạn <b>Nam</b> học tên con vật, xe cộ, màu sắc, số, chữ cái, nghe truyện và chơi trò chơi.</p>
+  ov.innerHTML = `<div class="box"><img src="${MASCOT}" alt="" class="nam mascot"><h2>Chào mừng đến với<br>Học cùng bé!</h2>
+   <p>Bé học tên con vật, xe cộ, màu sắc, số, chữ cái, nghe truyện và chơi trò chơi.</p>
    <label>Tên của bé (không bắt buộc)<input id="obName" class="inp" maxlength="20" placeholder="Ví dụ: Bin" value="${esc(S.childName)}"></label>
    <p style="margin:12px 0 6px;font-weight:700">Bé bao nhiêu tuổi?</p>
    <div class="seg" id="obLv">${['1–2 tuổi', '2–3 tuổi', '3–5 tuổi'].map((t, i) => `<button data-lv="${i + 1}" class="${lv === i + 1 ? 'on' : ''}">${t}</button>`).join('')}</div>
@@ -242,7 +256,7 @@ function onboarding(done) {
    <p class="sub" style="margin-top:10px">Ba mẹ có thể đổi lại trong ⚙️ Góc ba mẹ.</p></div>`;
   document.body.append(ov);
   ov.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { lv = +b.dataset.lv; ov.querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('on', x === b)); });
-  ov.querySelector('#obGo').onclick = () => { S.childName = ov.querySelector('#obName').value.trim(); S.level = lv; S.onboarded = true; save(); ov.remove(); unlock(); say(L.hello); done(); };
+  ov.querySelector('#obGo').onclick = () => { S.childName = ov.querySelector('#obName').value.trim(); S.level = lv; S.onboarded = true; save(); updateMascot(); ov.remove(); unlock(); say(L.hello); done(); };
 }
 function catGrid() {
   return '<div class="grid">' + A.cats.map((c, i) => {
@@ -321,16 +335,16 @@ function browse() {
 let book = 0, page = 0, poemIdx = 0;
 function stories() {
   preload('stories', 'poems');
-  screen('stories', `<h2>📖 Truyện của bé</h2><div class="grid">${A.stories.map((b, i) => `<button class="tile" style="background:${PAL[i % 6]}" data-b="${i}">${ic(b[0])}<b>${esc(b[1])}</b><small>${b[2].length} trang</small></button>`).join('')}</div>
-  <h2>📜 Thơ của bé</h2><div class="grid">${A.poems.map((p, i) => `<button class="tile" style="background:${PAL[(i + 3) % 6]}" data-p="${i}">${ic(p[0])}<b>${esc(p[1])}</b></button>`).join('')}</div>`);
+  screen('stories', `<h2>📖 Truyện của ${esc(nm('bé'))}</h2><div class="grid">${A.stories.map((b, i) => `<button class="tile" style="background:${PAL[i % 6]}" data-b="${i}">${ic(b[0])}<b>${esc(nm(b[1]))}</b><small>${b[2].length} trang</small></button>`).join('')}</div>
+  <h2>📜 Thơ của ${esc(nm('bé'))}</h2><div class="grid">${A.poems.map((p, i) => `<button class="tile" style="background:${PAL[(i + 3) % 6]}" data-p="${i}">${ic(p[0])}<b>${esc(nm(p[1]))}</b></button>`).join('')}</div>`);
   M.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { book = +b.dataset.b; page = 0; story(); });
   M.querySelectorAll('[data-p]').forEach(b => b.onclick = () => openPoem(+b.dataset.p));
 }
 function story() {
   const b = A.stories[book], pg = b[2][page], last = page === b[2].length - 1;
-  screen('stories', `<div class="row sp"><button class="pill" id="back">‹ Truyện</button><b>${esc(b[1])}</b><span class="pill">${page + 1}/${b[2].length}</span></div>
+  screen('stories', `<div class="row sp"><button class="pill" id="back">‹ Truyện</button><b>${esc(nm(b[1]))}</b><span class="pill">${page + 1}/${b[2].length}</span></div>
   <div class="progress"><i style="width:${100 * (page + 1) / b[2].length}%"></i></div>
-  <section class="stage"><button class="picture" id="pic">${pic(pg[0])}</button><p class="storytext">${esc(pg[1])}</p>
+  <section class="stage"><button class="picture" id="pic">${pic(pg[0])}</button><p class="storytext">${esc(nm(pg[1]))}</p>
   <div class="row"><button class="btn" id="read">🔊 Nghe</button><button class="pill ${S.auto ? 'on' : ''}" id="auto">${S.auto ? '⏸ Tự đọc' : '▶ Tự đọc'}</button></div></section>
   <div class="row"><button class="btn alt" id="prev">◀ Trước</button><button class="btn" id="next">${last ? 'Xong ✓' : 'Trang sau ▶'}</button></div>`);
   const read = () => {
@@ -348,8 +362,8 @@ function story() {
 }
 function openPoem(i) {
   poemIdx = i; const p = A.poems[i], lines = p[2].split('\n');
-  screen('stories', `<button class="pill" id="back">‹ Truyện & thơ</button><h2>${esc(p[1])}</h2>
-  <section class="stage"><div class="picture" style="min-height:180px">${pic(p[0])}</div><div style="margin-top:10px">${lines.map((l, j) => `<button class="poemline" data-l="${j}">${esc(l)}</button>`).join('')}</div>
+  screen('stories', `<button class="pill" id="back">‹ Truyện & thơ</button><h2>${esc(nm(p[1]))}</h2>
+  <section class="stage"><div class="picture" style="min-height:180px">${pic(p[0])}</div><div style="margin-top:10px">${lines.map((l, j) => `<button class="poemline" data-l="${j}">${esc(nm(l))}</button>`).join('')}</div>
   <div class="row"><button class="btn" id="all">🔊 Đọc cả bài</button><button class="pill" id="stopb">■ Dừng</button></div></section>
   <div class="row"><button class="btn alt" id="prev">◀ Bài trước</button><button class="btn" id="next">Bài sau ▶</button></div>`);
   const hl = j => M.querySelectorAll('.poemline').forEach((b, k) => b.classList.toggle('cur', j === k));
@@ -369,7 +383,7 @@ function openPoem(i) {
 let videoDB = null, objURL = null;
 try { const r = indexedDB.open('BeNamVideos', 1); r.onupgradeneeded = () => r.result.createObjectStore('videos', { keyPath: 'name' }); r.onsuccess = () => { videoDB = r.result; }; } catch (e) {}
 function videos() {
-  screen('videos', `<h2>🎬 Video của bé Nam</h2><p class="sub">Truyện kể bằng giọng bé Nam, có hình và chữ. Xem được khi không có mạng sau khi đã tải.</p>
+  screen('videos', `<h2>🎬 Video truyện</h2><p class="sub">Truyện kể bằng giọng bé trai, có hình và chữ. Xem được khi không có mạng sau khi đã tải.</p>
   <div class="grid">${A.videos.map((v, i) => `<button class="tile" style="background:${PAL[i % 6]};padding:10px" data-v="${i}"><img class="vthumb" src="${v.poster}" alt=""><b>${esc(v.title)}</b><small>${Math.round(v.dur)} giây <span class="badge" data-vs="${i}"></span></small></button>`).join('')}</div>
   <div class="panel"><h3>📁 Video của gia đình</h3><p class="sub">Ba mẹ thêm video MP4 có sẵn trong máy (ví dụ video bé tự quay). Lưu trong máy, không gửi lên mạng.</p>
   <input id="vfile" type="file" accept="video/*" multiple><div id="shelf"></div><video id="fam" class="video" controls playsinline hidden style="margin-top:10px"></video></div>`);
@@ -581,7 +595,7 @@ function parents() {
   const lv = [['1–2 tuổi', 'Số 0–5 • 2 lựa chọn'], ['2–3 tuổi', 'Số 0–20 • 3 lựa chọn'], ['3–5 tuổi', 'Số 0–100 • 4 lựa chọn']];
   const sp = [[0.8, '🐢 Chậm'], [1, '🙂 Vừa'], [1.15, '🐇 Nhanh']];
   const sw = (id, on, label, sub) => `<button class="switch" id="${id}" role="switch" aria-checked="${on}"><span><b>${label}</b><small>${sub}</small></span><i class="${on ? 'on' : ''}"></i></button>`;
-  screen('', `<div class="phead"><img src="nam.svg" alt=""><div><h2 style="margin:0">Góc ba mẹ</h2><p class="sub">Cài đặt, soạn nội dung và theo dõi bé${S.childName ? ' ' + esc(S.childName) : ''}.</p></div></div>
+  screen('', `<div class="phead"><img class="mascot" src="${MASCOT}" alt=""><div><h2 style="margin:0">Góc ba mẹ</h2><p class="sub">Cài đặt, soạn nội dung và theo dõi bé${S.childName ? ' ' + esc(S.childName) : ''}.</p></div></div>
   <div class="panel"><h3>👶 Bé của bạn</h3><label>Tên bé<input id="cname" class="inp" maxlength="20" placeholder="Ví dụ: Bin" value="${esc(S.childName)}"></label>
    <p style="margin:10px 0 6px;font-weight:700">Độ tuổi</p><div class="seg">${lv.map((l, i) => `<button data-lv="${i + 1}" class="${S.level === i + 1 ? 'on' : ''}">${l[0]}</button>`).join('')}</div><p class="sub">${lv[S.level - 1][1]}</p></div>
   <div class="panel"><h3>🔊 Giọng đọc</h3>
@@ -590,7 +604,7 @@ function parents() {
    ${sw('rep', S.repeat, 'Đọc tên 2 lần', 'Bé nghe lại thêm một lần')}
    ${sw('au', S.auto, 'Tự lật / tự đọc', 'Tự chuyển hình và trang truyện')}
    <div class="row" style="justify-content:flex-start"><button class="btn alt" id="test">▶ Nghe thử</button><button class="btn alt" id="myvoice">🎙 Ghi giọng ba mẹ</button></div>
-   <p class="sub">Giọng ba mẹ ghi âm sẽ được dùng thay giọng bé Nam cho hình đó. iPhone không có tiếng: kiểm tra nút gạt im lặng và âm lượng.</p></div>
+   <p class="sub">Giọng ba mẹ ghi âm sẽ được dùng thay giọng đọc có sẵn cho hình đó. iPhone không có tiếng: kiểm tra nút gạt im lặng và âm lượng.</p></div>
   <div class="panel"><h3>✏️ Nội dung của bé</h3><p>Thêm chủ đề, hình, truyện bằng ảnh chụp và giọng ba mẹ; sửa, xóa hoặc ẩn bớt nội dung có sẵn.</p><button class="btn" id="edit">✏️ Soạn nội dung</button></div>
   <div class="panel"><h3>⏱ Hẹn giờ nghỉ mắt</h3><div class="seg">${[0, 10, 15, 20, 30].map(m => `<button data-tm="${m}" class="${S.timer === m ? 'on' : ''}">${m ? m + "'" : 'Tắt'}</button>`).join('')}</div><p class="sub" id="tleft">Hết giờ, app nhắc bé nghỉ và cần ba mẹ giữ nút để học tiếp.</p></div>
   <div class="panel"><h3>📶 Offline & cài đặt</h3><p id="offStat">Đang kiểm tra…</p>
@@ -598,12 +612,12 @@ function parents() {
    <p class="sub">${isIOS ? (standalone ? '✅ App đã được cài trên màn hình chính.' : 'Cài lên iPhone/iPad: Safari → nút Chia sẻ → “Thêm vào MH chính”.') : 'Trên Android/máy tính: menu trình duyệt → “Cài đặt ứng dụng”.'}</p></div>
   <div class="panel"><h3>📊 Tiến độ của bé</h3><div class="stats" style="margin:6px 0 12px"><div>${ic('🌼')}<b>${Object.keys(S.seen).length}</b><small>hình đã xem</small></div><div>${ic('⭐')}<b>${S.stars}</b><small>ngôi sao</small></div><div>${ic('🎁')}<b>${S.stickers}/${A.stickers.length}</b><small>hình dán</small></div></div>
    <button class="pill" id="reset">Xóa tiến độ</button></div>
-  <div class="panel tips"><h3>💡 Học cùng bé hiệu quả</h3><ul><li>Bé dưới 2 tuổi: ba mẹ ngồi cùng, chỉ vào hình và nói theo bé Nam.</li><li>Mỗi lần 5–10 phút, nghỉ khi bé mệt.</li><li>Chụp ảnh đồ vật thật trong nhà để bé nhận ra ngoài đời.</li><li>Ưu tiên vận động và chơi thật sau giờ học.</li></ul></div>
-  <div class="panel"><h3>Ghi công</h3><p class="sub">Hình minh họa: Twemoji (CC-BY 4.0). Phông chữ Baloo 2 (SIL OFL). Giọng bé Nam tổng hợp từ mô hình VAIS-1000 (CC-BY 4.0) bằng Piper. Phiên bản ${A.version}.</p></div>`);
+  <div class="panel tips"><h3>💡 Học cùng bé hiệu quả</h3><ul><li>Bé dưới 2 tuổi: ba mẹ ngồi cùng, chỉ vào hình và nói theo giọng đọc.</li><li>Mỗi lần 5–10 phút, nghỉ khi bé mệt.</li><li>Chụp ảnh đồ vật thật trong nhà để bé nhận ra ngoài đời.</li><li>Ưu tiên vận động và chơi thật sau giờ học.</li></ul></div>
+  <div class="panel"><h3>Ghi công</h3><p class="sub">Hình minh họa: Twemoji (CC-BY 4.0). Phông chữ Baloo 2 (SIL OFL). Giọng bé trai tổng hợp từ mô hình VAIS-1000 (CC-BY 4.0) bằng Piper. Phiên bản ${A.version}.</p></div>`);
   M.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { S.level = +b.dataset.lv; save(); parents(); });
   M.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { S.speed = +b.dataset.sp; save(); parents(); say(L.good1); });
   M.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { S.timer = +b.dataset.tm; save(); startTimer(); parents(); });
-  $('#cname').onchange = e => { S.childName = e.target.value.trim(); save(); toast('Đã lưu tên bé'); };
+  $('#cname').onchange = e => { S.childName = e.target.value.trim(); save(); updateMascot(); toast('Đã lưu tên bé'); };
   $('#rep').onclick = () => { S.repeat = !S.repeat; save(); parents(); };
   $('#au').onclick = () => { S.auto = !S.auto; save(); parents(); };
   $('#test').onclick = () => say(L.hello);
@@ -639,7 +653,7 @@ async function offlineStatus() {
 }
 async function offlineLine() {
   const el = $('#offline'), i = await offlineInfo().catch(() => null);
-  if (el && i && swOK) el.textContent = i.have >= i.total ? '✅ Sẵn sàng học offline • Không quảng cáo • Giọng bé Nam' : `⏳ Đang chuẩn bị học offline (${i.have}/${i.total})…`;
+  if (el && i && swOK) el.textContent = i.have >= i.total ? '✅ Sẵn sàng học offline • Không quảng cáo • Giọng bé trai tiếng Việt' : `⏳ Đang chuẩn bị học offline (${i.have}/${i.total})…`;
 }
 
 /* ---------- Hẹn giờ nghỉ ---------- */
@@ -652,7 +666,7 @@ function rest() {
   stop(); if (cleanup) { cleanup(); cleanup = null; }
   const v = document.querySelector('video'); if (v) v.pause();
   const ov = document.createElement('div'); ov.className = 'overlay';
-  ov.innerHTML = `<div class="box"><img src="nam.svg" alt=""><h2>Mình nghỉ mắt nhé!</h2><p>Bạn nhìn ra xa, uống nước và vận động một chút nào.</p><button class="btn alt hold" id="rh"><i></i>✋ Ba mẹ giữ 3 giây để học tiếp</button></div>`;
+  ov.innerHTML = `<div class="box"><img class="mascot" src="${MASCOT}" alt=""><h2>Mình nghỉ mắt nhé!</h2><p>Bạn nhìn ra xa, uống nước và vận động một chút nào.</p><button class="btn alt hold" id="rh"><i></i>✋ Ba mẹ giữ 3 giây để học tiếp</button></div>`;
   document.body.append(ov); say([L.rest, L.bye]);
   hold(ov.querySelector('#rh'), 3000, () => { ov.remove(); startTimer(); home(); });
 }
@@ -682,6 +696,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
 preload('common');
+updateMascot();
 startTimer();
 fetch('img/emoji.json').then(r => r.json()).then(j => {
   for (const [f, svg] of Object.entries(j)) IMG[f] = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));

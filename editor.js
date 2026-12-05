@@ -132,9 +132,9 @@ async function commit() { try { await saveUC(); } catch (e) { toast('Không lưu
 function hideItems(cid) {
   const c = BUILTIN.cats.find(x => x.id === cid), hid = UC.hiddenItems[cid] || [];
   screen('', `<div class="row sp"><button class="pill" id="back">‹ Soạn nội dung</button><b>${esc(c.title)}</b><span></span></div>
-  <p class="sub">Bấm <b>🎙</b> để ghi giọng ba mẹ đọc tên hình (thay giọng bé Nam). Bấm <b>👁</b> để ẩn hoặc hiện lại hình.</p>
+  <p class="sub">Bấm <b>🎙</b> để ghi giọng ba mẹ đọc tên hình (thay giọng đọc có sẵn). Bấm <b>👁</b> để ẩn hoặc hiện lại hình.</p>
   <div class="grid">${c.items.map((it, i) => { const off = hid.includes(it[1]), vo = UC.voiceOver[it[1]];
-    return `<div class="tile" style="background:${off ? '#eee' : PAL[i % 6]};opacity:${off ? .5 : 1}">${pic(it[0], 'ic')}<b>${esc(it[1])}</b><small>${vo ? '🎙 Giọng ba mẹ' : 'Giọng bé Nam'}</small>
+    return `<div class="tile" style="background:${off ? '#eee' : PAL[i % 6]};opacity:${off ? .5 : 1}">${pic(it[0], 'ic')}<b>${esc(it[1])}</b><small>${vo ? '🎙 Giọng ba mẹ' : 'Giọng có sẵn'}</small>
     <div class="row" style="margin:6px 0 0;gap:6px"><button class="pill" data-rv="${i}" aria-label="Ghi giọng">🎙</button><button class="pill" data-i="${i}" aria-label="Ẩn hoặc hiện">${off ? '🙈' : '👁'}</button></div></div>`; }).join('')}</div>`);
   $('#back').onclick = editorHome;
   M.querySelectorAll('[data-i]').forEach(b => b.onclick = async () => { const n = c.items[+b.dataset.i][1], h = UC.hiddenItems[cid] || []; UC.hiddenItems[cid] = h.includes(n) ? h.filter(x => x !== n) : [...h, n]; await commit(); hideItems(cid); });
@@ -147,8 +147,8 @@ function voiceDialog(text, art, done) {
   let blob = null, url = UC.voiceOver[text] ? UIMG[UC.voiceOver[text]] : null, recording = false;
   ov.innerHTML = `<div class="box"><div style="width:120px;height:120px;margin:auto">${pic(art, 'ic').replace('class="ic', 'style="width:120px;height:120px" class="ic')}</div>
    <h2 style="margin:8px 0">${esc(text)}</h2><p class="sub">Bấm ⏺, đọc rõ tên rồi bấm ⏹. Nghe thử, ưng thì bấm Lưu.</p>
-   <div class="row"><button class="btn" id="vr">⏺ Ghi âm</button><button class="pill" id="vp">▶ Nghe</button><button class="pill" id="vn">🔊 Giọng bé Nam</button></div>
-   <div class="row"><button class="btn blue" id="vs">✓ Lưu</button>${url ? '<button class="pill" id="vd">↺ Dùng lại giọng bé Nam</button>' : ''}<button class="pill" id="vc">Đóng</button></div></div>`;
+   <div class="row"><button class="btn" id="vr">⏺ Ghi âm</button><button class="pill" id="vp">▶ Nghe</button><button class="pill" id="vn">🔊 Giọng có sẵn</button></div>
+   <div class="row"><button class="btn blue" id="vs">✓ Lưu</button>${url ? '<button class="pill" id="vd">↺ Dùng lại giọng có sẵn</button>' : ''}<button class="pill" id="vc">Đóng</button></div></div>`;
   document.body.append(ov);
   const q = s => ov.querySelector(s), close = () => { if (recording) stopRec(); ov.remove(); done && done(); };
   q('#vp').disabled = !url;
@@ -165,7 +165,7 @@ function voiceDialog(text, art, done) {
     if (UC.voiceOver[text]) delMedia(UC.voiceOver[text]);
     UC.voiceOver[text] = id; await commit(); toast('Đã lưu giọng ba mẹ ✓'); close();
   };
-  if (q('#vd')) q('#vd').onclick = async () => { delMedia(UC.voiceOver[text]); delete UC.voiceOver[text]; await commit(); toast('Đã dùng lại giọng bé Nam'); close(); };
+  if (q('#vd')) q('#vd').onclick = async () => { delMedia(UC.voiceOver[text]); delete UC.voiceOver[text]; await commit(); toast('Đã dùng lại giọng có sẵn'); close(); };
   q('#vc').onclick = close;
 }
 
@@ -205,7 +205,7 @@ function editItem(c, i) {
   <section class="stage"><div class="picture" id="prev" style="min-height:200px">${it[0] ? pic(it[0]) : '<span class="sub">Chụp ảnh hoặc gõ một emoji</span>'}</div>
   <div class="row"><button class="btn blue" id="photo">📷 Chụp / chọn ảnh</button><input id="emo" class="inp" style="width:140px" placeholder="hoặc emoji" value="${it[0] && !it[0].startsWith('m:') ? esc(it[0]) : ''}"></div>
   <p class="sub">Gợi ý emoji: ${EMOJI_HINT}</p>
-  <label>Tên (bé sẽ nghe và đọc)<br><input id="nm" class="inp" value="${esc(it[1])}" maxlength="40" placeholder="Ví dụ: Cái cốc của Nam"></label>
+  <label>Tên (bé sẽ nghe và đọc)<br><input id="nm" class="inp" value="${esc(it[1])}" maxlength="40" placeholder="Ví dụ: Cái cốc của bé"></label>
   <div class="panel" style="margin-top:14px"><h3>🎙 Giọng đọc</h3><p class="sub">Ghi âm ba mẹ đọc tên. Nếu không ghi âm, máy sẽ dùng giọng tiếng Việt có sẵn của điện thoại (nếu có).</p>
    <div class="row" style="justify-content:flex-start"><button class="btn" id="rec">⏺ Ghi âm</button><button class="pill" id="play" ${voiceURL ? '' : 'disabled'}>▶ Nghe</button><button class="pill" id="rmv" ${voiceURL ? '' : 'disabled'}>Xóa tiếng</button></div></div>
   <div class="row"><button class="btn" id="save">✓ Lưu hình</button>${i === null ? '' : '<button class="btn alt" id="del">🗑 Xóa hình</button>'}</div></section>`);
@@ -237,7 +237,7 @@ function editItem(c, i) {
 /* Sửa truyện: {id,title,icon,pages:[{img,text,voice}]} */
 function editStory(s, isNew) {
   screen('', `<div class="row sp"><button class="pill" id="back">‹ Soạn nội dung</button><b>${isNew ? 'Truyện mới' : 'Sửa truyện'}</b><span></span></div>
-  <div class="panel"><label>Tên truyện<br><input id="st" class="inp" value="${esc(s.title)}" maxlength="50" placeholder="Ví dụ: Nam đi sở thú"></label>
+  <div class="panel"><label>Tên truyện<br><input id="st" class="inp" value="${esc(s.title)}" maxlength="50" placeholder="Ví dụ: Bé đi sở thú"></label>
    <p>Hình bìa: <span id="sicon">${previewArt(s.icon)}</span></p><div class="row" style="justify-content:flex-start"><button class="pill" id="sphoto">📷 Ảnh</button><input id="semo" class="inp" style="width:120px" placeholder="emoji" value="${s.icon && !s.icon.startsWith('m:') ? esc(s.icon) : ''}"></div></div>
   <h2>Các trang (${s.pages.length})</h2>
   ${s.pages.map((p, i) => `<div class="panel" style="display:flex;gap:12px;align-items:center"><div style="flex:none">${pic(p.img, 'ic')}</div><div style="flex:1"><b>Trang ${i + 1}</b><p>${esc(p.text)}</p><small>${p.voice ? '🎙 có tiếng' : ''}</small></div><div style="display:flex;flex-direction:column;gap:6px"><button class="pill" data-ep="${i}">Sửa</button>${i ? `<button class="pill" data-up="${i}">↑</button>` : ''}</div></div>`).join('')}
@@ -262,7 +262,7 @@ function editPage(s, i, isNew) {
   screen('', `<div class="row sp"><button class="pill" id="back">‹ ${esc(s.title || 'Truyện')}</button><b>${i === null ? 'Trang mới' : 'Trang ' + (i + 1)}</b><span></span></div>
   <section class="stage"><div class="picture" id="prev" style="min-height:200px">${p.img ? pic(p.img) : '<span class="sub">Chụp ảnh hoặc gõ emoji</span>'}</div>
   <div class="row"><button class="btn blue" id="photo">📷 Chụp / chọn ảnh</button><input id="emo" class="inp" style="width:140px" placeholder="hoặc emoji" value="${p.img && !p.img.startsWith('m:') ? esc(p.img) : ''}"></div>
-  <label>Lời của trang<br><textarea id="tx" class="inp" rows="3" maxlength="200" placeholder="Ví dụ: Nam thấy chú voi to ơi là to.">${esc(p.text)}</textarea></label>
+  <label>Lời của trang<br><textarea id="tx" class="inp" rows="3" maxlength="200" placeholder="Ví dụ: Bé thấy chú voi to ơi là to.">${esc(p.text)}</textarea></label>
   <div class="row"><button class="btn" id="rec">⏺ Ghi âm lời đọc</button><button class="pill" id="play" ${voiceURL ? '' : 'disabled'}>▶ Nghe</button></div>
   <div class="row"><button class="btn" id="save">✓ Lưu trang</button>${i === null ? '' : '<button class="btn alt" id="del">🗑 Xóa trang</button>'}</div></section>`);
   $('#back').onclick = () => editStory(s, isNew);
