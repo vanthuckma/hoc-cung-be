@@ -1,0 +1,26 @@
+{
+ "name": "Học cùng bé",
+ "short_name": "Học cùng bé",
+ "lang": "vi",
+ "id": "./",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#fbf6ea",
+ "theme_color": "#fbf6ea",
+ "description": "Bé học và chơi tiếng Việt cùng bạn Nam, chạy offline.",
+ "icons": [
+  {
+   "src": "./icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "./icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
