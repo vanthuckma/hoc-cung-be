@@ -19,5 +19,9 @@ window.FAMILY = [
 ['🔵','Hình tròn','Hình tròn không có góc.','Đồ nào có mặt hình tròn?',['Đồng hồ tròn','Quyển sách chữ nhật','Viên gạch vuông'],'Tìm hai đồ vật hình tròn trong nhà.','2–6'],
 ['🌱','Hạt mầm','Nhiều hạt cần nước, không khí và nhiệt độ thích hợp để nảy mầm.','Con chăm cây bằng cách nào?',['Tưới vừa đủ','Bẻ lá','Đổ rác'],'Cùng người lớn chăm một chậu cây.','3–6'],
 ['🪁','Cánh diều','Diều bay nhờ gió và lực giữ của dây.','Nơi nào phù hợp để thả diều?',['Bãi rộng xa đường và dây điện','Đường xe chạy','Gần dây điện'],'Vẽ một cánh diều nhiều màu.','3–6'],
-['📚','Đọc sách cùng nhau','Mỗi bức tranh có thể kể một câu chuyện.','Khi xem tranh, con có thể làm gì?',['Kể điều con thấy','Xé sách','Ném sách'],'Chọn một sách tranh và thay nhau kể.','2–6']
+['📚','Đọc sách cùng nhau','Mỗi bức tranh có thể kể một câu chuyện.','Khi xem tranh, con có thể làm gì?',['Kể điều con thấy','Xé sách','Ném sách'],'Chọn một sách tranh và thay nhau kể.','2–6'],
+['🧑‍⚕️','Bác sĩ','Bác sĩ khám bệnh và dặn mọi người giữ gìn sức khỏe.','Khi bị ốm, ai giúp mình khỏe lại?',['Bác sĩ','Đầu bếp','Phi công'],'Cùng chơi khám bệnh cho gấu bông.','2–6'],
+['🧑‍🌾','Bác nông dân','Bác nông dân trồng lúa để có hạt gạo nấu cơm.','Hạt gạo đến từ đâu?',['Cây lúa','Cây tre','Bông hoa'],'Gieo vài hạt đậu vào cốc đất và tưới nước.','3–6'],
+['🌍','Trái Đất','Trái Đất có đất liền, biển và bầu trời.','Ai sống trên Trái Đất?',['Tất cả chúng ta','Chỉ có cá','Chỉ có chim'],'Cùng nhặt rác quanh nhà để giữ Trái Đất sạch.','3–6'],
+['🌕','Mặt trăng','Mặt trăng có lúc tròn, có lúc chỉ là một vệt cong.','Đêm rằm mặt trăng trông thế nào?',['Tròn và sáng','Hình vuông','Màu xanh lá'],'Tối nay cùng ra cửa sổ ngắm trăng.','2–6']
 ];

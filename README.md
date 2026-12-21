@@ -6,8 +6,8 @@
 
 ## Nội dung và tính năng
 
-- 27 chủ đề, hơn 400 thẻ; số 0–100; 29 chữ cái; kiến thức ngắn về động vật, xe cộ và an toàn.
-- 24 truyện, hơn 50 bài thơ/ca dao/đồng dao và 10 video có câu hỏi sau khi xem.
+- 28 chủ đề, gần 380 thẻ không trùng lặp (có Nghề nghiệp và Vũ trụ); số 0–100; 29 chữ cái; kiến thức ngắn về động vật, xe cộ và an toàn.
+- 27 truyện, hơn 50 bài thơ/ca dao/đồng dao và 10 video có câu hỏi sau khi xem.
 - 6 trò chơi, bé vẽ, sao thưởng và sổ hình dán.
 - Lộ trình hằng ngày tự điều chỉnh theo 3 nhóm tuổi; hoạt động thật cùng ba mẹ.
 - Lưu hình yêu thích và ôn lại; tiến độ 7 ngày không gây áp lực “giữ chuỗi”.
@@ -39,6 +39,10 @@ npm test
 3. Mở ứng dụng và đợi cuối trang chủ hiện **Sẵn sàng học offline**.
 4. Video được tải riêng; vào **Góc ba mẹ → Tải lại video offline** nếu cần.
 
+## Cập nhật app
+
+Sửa app trong thư mục này rồi nhấp đúp `update.bat` (hoặc `AppBaby\update.bat`), nhập nội dung cập nhật và gõ `y`. Script tự tăng phiên bản, chạy `npm test`, rồi đẩy lên `main` và `gh-pages`. Dùng `update.bat minor` khi có tính năng mới.
+
 ## Phát hành bằng GitHub Pages
 
 ```bash
@@ -57,6 +61,7 @@ Trong GitHub chọn **Settings → Pages → Deploy from a branch → main / (ro
 | `data.js`, `editor.js` | Nội dung đóng gói và trình soạn của phụ huynh |
 | `content-expansion.js` | Học liệu mở rộng 2–6 tuổi và dữ liệu kiểm định |
 | `progress.js` | Ôn tập thông minh và báo cáo tuần |
+| `legacy-order.js` | Thứ tự hình của bản 3.4, dùng để chuyển tiến độ cũ sang nội dung đã dọn trùng |
 | `trace.js` | Nét mẫu chữ cái, chữ số và tập tô có hướng dẫn |
 | `audio/`, `img/`, `video/`, `font/` | Học liệu local |
 | `manifest.json`, `sw.js`, `precache.js` | Cài PWA và sử dụng offline |

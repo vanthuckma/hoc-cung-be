@@ -22,8 +22,33 @@ const stateKey = id => id === 'p1' ? 'benam' : 'benam:' + id;
 let P = { active: 'p1', list: [{ id: 'p1' }] };
 try { const p = JSON.parse(localStorage.getItem('benam-profiles') || 'null'); if (p && Array.isArray(p.list) && p.list.length) P = p; } catch (e) {}
 if (!P.list.some(x => x.id === P.active)) P.active = P.list[0].id;
+/* Bản 3.5 dọn hình trùng lặp nên vị trí hình trong chủ đề thay đổi:
+   chuyển "đã xem", "yêu thích", "ôn tập" cũ sang đúng hình mới theo tên. */
+const CONTENT_REV = 2;
+const BUILT_NAMES = Object.fromEntries(A.cats.map(c => [c.id, c.items.map(i => i[1])]));
+function migrateKey(k) {
+  const LO = window.LEGACY_ORDER, [c, raw] = String(k).split(':'), i = Number(raw);
+  const old = LO && LO.cats[c];
+  if (!old || !Number.isInteger(i)) return k; // chữ, số, chủ đề ba mẹ tự soạn: giữ nguyên
+  let name = old[i]; if (!name) return null;
+  const find = n => {
+    if (BUILT_NAMES[c] && BUILT_NAMES[c].includes(n)) return c + ':' + BUILT_NAMES[c].indexOf(n);
+    for (const [id, names] of Object.entries(BUILT_NAMES)) if (names.includes(n)) return id + ':' + names.indexOf(n);
+    return null;
+  };
+  return find(name) || (LO.renames && LO.renames[name] ? find(LO.renames[name]) : null);
+}
+function migrateState(st) {
+  if ((st.contentRev || 0) >= CONTENT_REV || !window.LEGACY_ORDER) return st;
+  const seen = {}; Object.keys(st.seen || {}).forEach(k => { const n = migrateKey(k); if (n) seen[n] = 1; }); st.seen = seen;
+  st.favorites = [...new Set((st.favorites || []).map(migrateKey).filter(Boolean))];
+  const rev = {}; Object.entries(st.review || {}).forEach(([k, e]) => { const n = migrateKey(k); if (n && (!rev[n] || e.box < rev[n].box)) rev[n] = e; }); st.review = rev;
+  Object.values(st.daily || {}).forEach(r => { if (r && Array.isArray(r.learn)) r.learn = [...new Set(r.learn.map(migrateKey).filter(Boolean))]; });
+  st.contentRev = CONTENT_REV;
+  return st;
+}
 function loadState(id) {
-  try { return Object.assign(freshState(), JSON.parse(localStorage.getItem(stateKey(id)) || '{}')); } catch (e) { return freshState(); }
+  try { return migrateState(Object.assign(freshState(), JSON.parse(localStorage.getItem(stateKey(id)) || '{}'))); } catch (e) { return Object.assign(freshState(), { contentRev: CONTENT_REV }); }
 }
 let S = loadState(P.active);
 function save() {
@@ -608,13 +633,14 @@ function quiz(c) {
   ask(); cleanup = () => clearTimeout(autoTimer);
 }
 function soundGame() {
-  preload('c_animals', 'c_vehicles', 'common');
-  const withCall = [...(CAT.animals ? CAT.animals.items : []), ...(CAT.vehicles ? CAT.vehicles.items : [])].filter(a => A.calls[a[1]]);
-  if (withCall.length < 2) { toast('Hãy hiện lại chủ đề Bạn động vật hoặc Xe cộ để chơi trò này'); return games(); }
+  preload('c_animals', 'c_vehicles', 'c_birds', 'common');
+  const callCats = ['animals', 'farm', 'birds', 'vehicles', 'work_vehicles'].filter(id => CAT[id]);
+  const withCall = callCats.flatMap(id => CAT[id].items).filter(a => A.calls[a[1]]);
+  if (withCall.length < 2) { toast('Hãy hiện lại chủ đề động vật, nông trại hoặc xe cộ để chơi trò này'); return games(); }
   const target = withCall[rnd(withCall.length)];
   const others = shuffle(withCall.filter(a => A.calls[a[1]] !== A.calls[target[1]])).slice(0, [1, 2, 3][S.level - 1]);
   const opts = shuffle([target, ...others]); let solved = false, missed = false;
-  const srcCat = CAT.animals && CAT.animals.items.includes(target) ? 'animals' : 'vehicles', rkey = srcCat + ':' + CAT[srcCat].items.indexOf(target);
+  const srcCat = callCats.find(id => CAT[id].items.includes(target)), rkey = srcCat + ':' + CAT[srcCat].items.indexOf(target);
   screen('games', `<div class="row sp"><button class="pill" id="back">‹ Trò chơi</button><span class="pill">${ic('⭐')} ${S.stars}</span></div>
   <section class="stage"><h2 style="margin-top:6px">🎵 ${esc(L.which_call)}</h2><button class="btn" id="again">🔊 Nghe tiếng kêu</button>
   <div class="choices ${opts.length === 3 ? 'c3' : ''}">${opts.map((a, i) => `<button class="choice" data-i="${i}">${pic(a[0])}</button>`).join('')}</div>

@@ -2,7 +2,8 @@
 # Duoc goi tu update.bat. Chi dung ky tu ASCII trong tep nay de PowerShell 5 doc dung.
 param(
   [ValidateSet('patch', 'minor', 'major')][string]$Bump = 'patch',
-  [switch]$Yes
+  [switch]$Yes,
+  [string]$Notes = ''
 )
 $ErrorActionPreference = 'Stop'
 try { [Console]::InputEncoding = [System.Text.Encoding]::UTF8; [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
@@ -45,8 +46,8 @@ $changes = @(git status --short)
 if ($changes.Count) { Write-Host 'Tep da sua:' -ForegroundColor DarkGray; $changes | Select-Object -First 25 | ForEach-Object { Write-Host ('  ' + $_) } }
 else { Write-Host 'Chua co tep nao thay doi (van phat hanh lai de may nguoi dung tai lai ban moi).' -ForegroundColor Yellow }
 
-$notes = ''
-if (-not $Yes) { $notes = Read-Host 'Noi dung cap nhat (cach nhau bang dau ;  - Enter de bo qua)' }
+$notes = $Notes
+if (-not $Yes -and -not $notes) { $notes = Read-Host 'Noi dung cap nhat (cach nhau bang dau ;  - Enter de bo qua)' }
 if ([string]::IsNullOrWhiteSpace($notes)) { $notes = 'Cai thien va sua loi' }
 $list = @($notes.Split(';') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 if (-not $Yes) {

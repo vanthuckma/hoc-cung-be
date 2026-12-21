@@ -7,3 +7,5 @@ self.PRECACHE.push("./academy.js","./video/truyen-01.mp4","./video/truyen-02.mp4
 self.PRECACHE.push("./family-data.js","./family.js");
 
 self.PRECACHE.push("./progress.js","./trace.js");
+
+self.PRECACHE.push("./legacy-order.js");

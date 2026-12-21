@@ -6,19 +6,16 @@
   A.precacheCount = (A.precacheCount || 0) + 12;
   const addCat = (id, icon, title, items) => { if (!A.cats.some(c => c.id === id)) A.cats.push({id, icon, title, items}); };
   addCat('traffic','🚦','An toàn giao thông',[
-    ['🚦','Đèn giao thông'],['🛑','Biển báo dừng'],['🚸','Vạch qua đường'],['🚶','Người đi bộ'],['🪖','Mũ bảo hiểm'],['💺','Ghế an toàn trẻ em'],['🔒','Dây an toàn'],['🟢','Đèn xanh'],['🟡','Đèn vàng'],['🔴','Đèn đỏ'],['🅿️','Nơi đỗ xe'],['⛽','Trạm xăng'],['🛣️','Đường lớn'],['🌉','Cây cầu'],['🚧','Đường đang sửa'],['📢','Còi báo hiệu']
+    ['🚦','Đèn giao thông'],['🛑','Biển báo dừng'],['🚸','Vạch qua đường'],['🪖','Mũ bảo hiểm'],['💺','Ghế an toàn trẻ em'],['🔒','Dây an toàn'],['🟢','Đèn xanh'],['🟡','Đèn vàng'],['🔴','Đèn đỏ'],['🅿️','Nơi đỗ xe'],['⛽','Trạm xăng'],['🛣️','Đường lớn'],['🌉','Cây cầu'],['📢','Còi báo hiệu']
   ]);
   addCat('work_vehicles','🚜','Xe làm việc',[
-    ['🚜','Máy kéo'],['🏗️','Cần cẩu'],['🚚','Xe tải'],['🛻','Xe bán tải'],['🚛','Xe đầu kéo'],['🚒','Xe cứu hỏa'],['🚑','Xe cứu thương'],['🚓','Xe cảnh sát'],['🚌','Xe buýt trường học'],['🚐','Xe chở hàng'],['🛺','Xe ba bánh'],['🚁','Trực thăng cứu hộ'],['🚢','Tàu chở hàng'],['🚤','Ca nô cứu hộ'],['🛞','Bánh xe'],['⚙️','Bánh răng']
-  ]);
-  addCat('rail_more','🚆','Khám phá đường sắt',[
-    ['🚉','Sân ga'],['🎫','Vé tàu'],['🗺️','Bản đồ tuyến'],['⏰','Giờ tàu chạy'],['🔊','Loa thông báo'],['🚪','Cửa tàu'],['🪑','Ghế ngồi'],['🚇','Tàu điện ngầm'],['🚊','Tàu điện mặt đất'],['🚝','Tàu một ray'],['🚞','Tàu leo núi'],['🚅','Tàu Shinkansen'],['🚂','Tàu hơi nước'],['🛤️','Đường ray'],['🚦','Tín hiệu đường sắt'],['🚧','Rào chắn đường ngang']
+    ['🚜','Máy kéo'],['🏗️','Cần cẩu'],['🚚','Xe tải'],['🛻','Xe bán tải'],['🚛','Xe đầu kéo'],['🚒','Xe cứu hỏa'],['🚑','Xe cứu thương'],['🚓','Xe cảnh sát'],['🛺','Xe ba bánh'],['🦺','Áo phản quang'],['🧯','Bình cứu hỏa'],['🪜','Cái thang'],['🚨','Đèn báo hiệu'],['🛞','Bánh xe'],['⚙️','Bánh răng']
   ]);
   addCat('farm','🐄','Nông trại vui vẻ',[
-    ['🐄','Bò sữa'],['🐃','Con trâu'],['🐖','Lợn con'],['🐑','Con cừu'],['🐐','Con dê'],['🐴','Con ngựa'],['🐓','Gà trống'],['🐔','Gà mái'],['🐥','Gà con'],['🦆','Con vịt'],['🪿','Con ngỗng'],['🐇','Con thỏ'],['🐕','Chó giữ nhà'],['🐈','Mèo bắt chuột'],['🌾','Cánh đồng'],['🏡','Ngôi nhà nông trại']
+    ['🐄','Con bò'],['🐃','Con trâu'],['🐖','Con lợn'],['🐑','Con cừu'],['🐐','Con dê'],['🐴','Con ngựa'],['🐓','Con gà trống'],['🐔','Con gà mái'],['🐥','Gà con'],['🦆','Con vịt'],['🪿','Con ngỗng'],['🐰','Con thỏ'],['🏡','Ngôi nhà nông trại'],['🪣','Cái xô'],['🌱','Cây non']
   ]);
   addCat('vietnam','🇻🇳','Việt Nam quê em',[
-    ['🇻🇳','Lá cờ Việt Nam'],['🌾','Cánh đồng lúa'],['🐃','Con trâu'],['🎋','Cây tre'],['🌸','Hoa đào'],['🌼','Hoa mai'],['🍚','Bát cơm'],['🍜','Bát phở'],['🥖','Bánh mì'],['🏮','Đèn lồng'],['🥁','Trống hội'],['🪁','Cánh diều'],['⛰️','Núi cao'],['🌊','Biển xanh'],['🏠','Mái nhà'],['👨‍👩‍👧','Gia đình Việt Nam']
+    ['🇻🇳','Lá cờ Việt Nam'],['🌾','Cánh đồng lúa'],['🎋','Cây tre'],['🪷','Hoa sen'],['🌸','Hoa đào'],['🌼','Hoa mai'],['🧧','Bao lì xì'],['🥮','Bánh trung thu'],['🏮','Đèn lồng'],['🐉','Múa rồng'],['🥁','Trống hội'],['🪁','Cánh diều'],['🥢','Đôi đũa'],['🎆','Pháo hoa'],['👨‍👩‍👧','Gia đình Việt Nam']
   ]);
   A.facts = Object.assign({}, A.facts || {}, {
     'Ô tô':'Ô tô chở người trên đường. Bé ngồi đúng chỗ và cài dây an toàn.','Xe buýt':'Xe buýt chở nhiều người cùng lúc.','Xe cứu thương':'Xe cứu thương đưa người bệnh đi cấp cứu; các xe khác cần nhường đường.','Xe cứu hỏa':'Xe cứu hỏa mang thang, vòi nước và dụng cụ cứu nạn.','Xe tải':'Xe tải chở hàng; bé không chơi gần phía trước hoặc phía sau xe.','Xe đạp':'Xe đạp chuyển động nhờ sức đạp. Bé đội mũ và đi cùng người lớn.','Máy kéo':'Máy kéo giúp bác nông dân làm đất và kéo nông cụ.','Cần cẩu':'Cần cẩu nâng vật rất nặng; bé chỉ quan sát từ nơi an toàn.',
@@ -90,5 +87,34 @@
   ];
   poems.forEach(p => { if (!A.poems.some(x => x[1] === p[1])) A.poems.push(p); });
   A.videoGuides = {'Mèo con đi chơi':['Mèo con đã gặp những ai?','Con thử kêu meo meo và gâu gâu nhé!'],'Gà con tìm mẹ':['Gà con tìm thấy mẹ ở đâu?','Con hãy chỉ gà con và gà mẹ.'],'Chiếc xe màu đỏ':['Khi đèn đỏ, xe phải làm gì?','Tìm một đồ vật màu đỏ quanh con.'],'Một ngày trong vườn':['Trong vườn có những quả nào?','Con thích ăn quả gì nhất?'],'Bé đánh răng':['Bé đánh răng vào lúc nào?','Cùng làm động tác chải răng.'],'Voi con tắm':['Voi dùng gì để hút nước?','Làm chiếc vòi voi bằng cánh tay nhé!'],'Xe cứu hỏa dũng cảm':['Xe cứu hỏa mang gì để dập lửa?','Khi thấy cháy, bé cần gọi người lớn.'],'Chúc bé ngủ ngon':['Trên trời đêm có gì?','Con chúc gấu bông ngủ ngon nhé!'],'Rùa và bạn ốc':['Bạn nào đi chậm hơn?','Con thử bò chậm như rùa.'],'Đi tàu cùng bố':['Bé và bố chờ tàu ở đâu?','Khi chờ tàu, mình đứng sau vạch an toàn.']};
-  ['traffic','work_vehicles','rail_more','farm'].forEach(id => { if (!A.quizCats.includes(id)) A.quizCats.push(id); });
+  ['traffic','work_vehicles','farm','jobs','space'].forEach(id => { if (!A.quizCats.includes(id)) A.quizCats.push(id); });
+  /* ---------- Bản 3.5: chủ đề mới Nghề nghiệp và Vũ trụ (tự biên soạn) ---------- */
+  addCat('jobs','🧑‍⚕️','Nghề nghiệp',[
+    ['🧑‍⚕️','Bác sĩ'],['👩‍🏫','Cô giáo'],['🧑‍🍳','Đầu bếp'],['🧑‍🚒','Lính cứu hỏa'],['👮','Chú công an'],['🧑‍🌾','Bác nông dân'],['👷','Công nhân xây dựng'],['🧑‍✈️','Phi công'],['🧑‍🔬','Nhà khoa học'],['🧑‍🎨','Họa sĩ'],['🧑‍🔧','Thợ sửa xe'],['💇','Thợ cắt tóc'],['📮','Bác đưa thư'],['🧑‍🚀','Phi hành gia']
+  ]);
+  addCat('space','🪐','Vũ trụ',[
+    ['🌍','Trái Đất'],['🌕','Trăng tròn'],['🌑','Trăng non'],['🪐','Sao Thổ'],['☄️','Sao chổi'],['🌠','Sao băng'],['🌌','Dải Ngân Hà'],['🛰️','Vệ tinh'],['🔭','Kính thiên văn']
+  ]);
+  Object.assign(A.facts, {
+    'Bác sĩ':'Bác sĩ khám bệnh và giúp mọi người khỏe lại.','Cô giáo':'Cô giáo dạy các bạn hát, kể chuyện và học điều mới.','Đầu bếp':'Đầu bếp nấu những món ăn ngon và sạch sẽ.','Lính cứu hỏa':'Lính cứu hỏa dập lửa và giúp người gặp nạn.','Chú công an':'Chú công an giữ trật tự và giúp người bị lạc.','Bác nông dân':'Bác nông dân trồng lúa, rau và chăm sóc vật nuôi.','Công nhân xây dựng':'Công nhân xây nhà, làm đường và đội mũ bảo hộ.','Phi công':'Phi công lái máy bay đưa mọi người đi xa.','Nhà khoa học':'Nhà khoa học quan sát, thử nghiệm và tìm ra điều mới.','Họa sĩ':'Họa sĩ dùng màu và bút vẽ để kể chuyện bằng tranh.','Thợ sửa xe':'Thợ sửa xe kiểm tra và sửa cho xe chạy an toàn.','Thợ cắt tóc':'Thợ cắt tóc giúp mái tóc gọn gàng.','Bác đưa thư':'Bác đưa thư mang thư và bưu phẩm đến từng nhà.','Phi hành gia':'Phi hành gia bay vào vũ trụ trên tàu vũ trụ.',
+    'Trái Đất':'Trái Đất là nhà của chúng ta, có đất liền, biển và bầu trời.','Trăng tròn':'Đêm rằm, mặt trăng tròn và sáng nhất.','Trăng non':'Có những đêm trăng rất mỏng, gần như không thấy.','Sao Thổ':'Sao Thổ có những vành đai rất đẹp bao quanh.','Sao chổi':'Sao chổi có cái đuôi dài sáng lấp lánh.','Sao băng':'Sao băng vụt qua bầu trời rất nhanh.','Dải Ngân Hà':'Dải Ngân Hà có rất rất nhiều ngôi sao.','Vệ tinh':'Vệ tinh bay quanh Trái Đất, giúp xem thời tiết và gọi điện.','Kính thiên văn':'Kính thiên văn giúp nhìn rõ mặt trăng và các vì sao.',
+    'Áo phản quang':'Áo phản quang sáng lên khi có đèn chiếu, giúp người khác nhìn thấy.','Bình cứu hỏa':'Bình cứu hỏa do người lớn dùng để dập đám cháy nhỏ.','Cái thang':'Xe cứu hỏa có thang dài để lên cao.','Đèn báo hiệu':'Xe ưu tiên bật đèn báo hiệu, mọi người nhường đường.',
+    'Hoa sen':'Hoa sen mọc trong đầm, thơm và rất đẹp.','Bao lì xì':'Ngày Tết, ông bà tặng bao lì xì đỏ và lời chúc.','Bánh trung thu':'Tết Trung thu, cả nhà cùng ăn bánh và ngắm trăng.','Múa rồng':'Múa rồng có tiếng trống vui trong ngày hội.','Đôi đũa':'Người Việt dùng đôi đũa để gắp thức ăn.','Pháo hoa':'Pháo hoa nở trên trời đêm giao thừa.',
+    'Cái xô':'Bác nông dân dùng xô để xách nước tưới cây.','Cây non':'Cây non cần nắng, nước và thời gian để lớn.','Ngôi nhà nông trại':'Nông trại có chuồng cho trâu, bò, gà, vịt.',
+    'Bản đồ tuyến':'Bản đồ tuyến cho biết tàu đi qua những ga nào.','Giờ tàu chạy':'Tàu chạy đúng giờ, mình đến ga sớm một chút.','Loa thông báo':'Loa ở nhà ga báo tên ga và giờ tàu đến.',
+    'Bình minh':'Bình minh là lúc mặt trời mọc, trời sáng dần.','Núi lửa':'Núi lửa rất nóng, ta chỉ xem qua tranh ảnh.','Bánh sinh nhật':'Bánh sinh nhật có nến để thổi và lời chúc.','Bỏng ngô':'Bỏng ngô làm từ hạt ngô, nổ lốp bốp khi rang.'
+  });
+  if (A.facts['Bò sữa'] && !A.facts['Con bò']) A.facts['Con bò'] = A.facts['Bò sữa'];
+  const stories35 = [
+    ['🧑‍⚕️','Một ngày làm bác sĩ',[['🧸','Bé mở hộp đồ chơi bác sĩ.'],['🐻','Gấu bông kêu: "Con bị đau bụng!"'],['🩺','Bé nghe tim gấu: thình thịch, thình thịch.'],['💧','Bé dặn gấu uống nước và nghỉ ngơi.'],['🧼','Xong việc, bé rửa tay thật sạch.'],['😊','Gấu bông khỏe lại và cảm ơn bác sĩ nhỏ.']],{age:'2–5',lesson:'Biết chăm sóc người khác',question:'Bé đã dặn gấu bông làm gì?'}],
+    ['🌕','Bé ngắm trăng',[['🌙','Tối nay, bố đưa bé ra sân.'],['🌕','Trăng tròn và sáng như chiếc đèn lồng.'],['⭐','Quanh trăng có nhiều ngôi sao nhỏ.'],['🔭','Bố kể: có người dùng kính thiên văn để nhìn sao.'],['🌍','Bé biết Trái Đất là nhà của mọi người.'],['😴','Bé chúc trăng ngủ ngon rồi vào nhà.']],{age:'3–6',lesson:'Tò mò khám phá bầu trời',question:'Trăng tối nay trông giống gì?'}],
+    ['📮','Bác đưa thư',[['🚲','Sáng sớm, bác đưa thư đạp xe qua xóm.'],['✉️','Bác mang lá thư của ông bà gửi cho bé.'],['🏠','Bác tìm đúng số nhà rồi bấm chuông.'],['👋','Bé chào bác và nói lời cảm ơn.'],['💌','Mẹ đọc thư: ông bà nhớ bé lắm.'],['🖍️','Bé vẽ một bức tranh để gửi lại ông bà.']],{age:'3–6',lesson:'Biết ơn người lao động',question:'Bé gửi gì lại cho ông bà?'}]
+  ];
+  stories35.forEach(s => { if (!A.stories.some(x => x[1] === s[1])) A.stories.push(s); });
+  const poems35 = [
+    ['👩‍🏫','Cô giáo của em','Sáng nào cô cũng cười\nĐón em vào lớp học\nCô dạy em múa hát\nDạy em biết đếm, đọc\nEm khoanh tay chào cô\nCô ơi, em yêu cô!',{kind:'Thơ Học cùng bé',age:'2–6'}],
+    ['🌠','Ngắm sao','Trời tối rồi bé ơi\nSao lấp lánh trên trời\nNgôi to và ngôi nhỏ\nNhư mắt ai mỉm cười\nBé nằm nghe gió hát\nRồi ngủ ngoan, ngủ ngoan.',{kind:'Thơ Học cùng bé',age:'2–6'}],
+    ['🧑‍🌾','Bác nông dân','Bác dậy từ sớm tinh mơ\nRa đồng cấy lúa, đợi chờ mùa thơm\nBát cơm trắng dẻo thơm ngon\nBé ăn hết sạch, nhớ ơn bác cày.',{kind:'Thơ Học cùng bé',age:'3–6'}]
+  ];
+  poems35.forEach(p => { if (!A.poems.some(x => x[1] === p[1])) A.poems.push(p); });
 })(window.APP);
