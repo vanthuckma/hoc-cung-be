@@ -12,16 +12,58 @@ const nm = t => S.childName ? String(t).replace(/(?<![\p{L}])(?<![Ee]m )([Bb])é
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* ---------- Lưu tiến độ ---------- */
-const DEF = { speed: 1, childName: '', onboarded: false, installHint: true, level: 2, stars: 0, stickers: 0, seen: {}, auto: false, repeat: false, vol: 1, muted: false, timer: 0, lastCat: 'animals', played: 0, favorites: [], daily: {}, parentTips: true };
-let S = DEF;
-try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem('benam') || '{}')); } catch (e) {}
-function save() { try { localStorage.setItem('benam', JSON.stringify(S)); } catch (e) {} }
+const APP_VERSION = '3.4.0';
+const DEF = { speed: 1, childName: '', onboarded: false, installHint: true, level: 2, stars: 0, stickers: 0, seen: {}, auto: false, repeat: false, vol: 1, muted: false, timer: 0, lastCat: 'animals', played: 0, favorites: [], daily: {}, parentTips: true, review: {} };
+const freshState = () => JSON.parse(JSON.stringify(DEF));
+/* Nhiều hồ sơ bé: mỗi bé có tiến độ riêng; cài đặt âm thanh/hẹn giờ dùng chung cho máy. */
+const DEVICE_KEYS = ['speed', 'vol', 'muted', 'timer', 'installHint'];
+const MAX_PROFILES = 4;
+const stateKey = id => id === 'p1' ? 'benam' : 'benam:' + id;
+let P = { active: 'p1', list: [{ id: 'p1' }] };
+try { const p = JSON.parse(localStorage.getItem('benam-profiles') || 'null'); if (p && Array.isArray(p.list) && p.list.length) P = p; } catch (e) {}
+if (!P.list.some(x => x.id === P.active)) P.active = P.list[0].id;
+function loadState(id) {
+  try { return Object.assign(freshState(), JSON.parse(localStorage.getItem(stateKey(id)) || '{}')); } catch (e) { return freshState(); }
+}
+let S = loadState(P.active);
+function save() {
+  try { localStorage.setItem(stateKey(P.active), JSON.stringify(S)); localStorage.setItem('benam-profiles', JSON.stringify(P)); } catch (e) {}
+}
+const profileState = id => id === P.active ? S : loadState(id);
+function switchProfile(id, after) {
+  if (!P.list.some(x => x.id === id)) return;
+  save();
+  const device = Object.fromEntries(DEVICE_KEYS.map(k => [k, S[k]]));
+  P.active = id; S = Object.assign(loadState(id), device); save();
+  updateMascot(); muteIcon();
+  if (!S.onboarded) onboarding(after || home); else (after || home)();
+}
+function addProfile(after) {
+  if (P.list.length >= MAX_PROFILES) return toast(`Tối đa ${MAX_PROFILES} bé trên một máy`);
+  const id = 'p' + Date.now().toString(36);
+  P.list.push({ id }); switchProfile(id, after);
+}
+function deleteProfile(id) {
+  if (P.list.length < 2) return;
+  P.list = P.list.filter(x => x.id !== id);
+  try { localStorage.removeItem(stateKey(id)); } catch (e) {}
+  if (P.active === id) { P.active = P.list[0].id; S = Object.assign(loadState(P.active), Object.fromEntries(DEVICE_KEYS.map(k => [k, S[k]]))); updateMascot(); }
+  save();
+}
+const profileName = st => st.childName || 'Bé chưa đặt tên';
+function profilePicker() {
+  const ov = document.createElement('div'); ov.className = 'overlay';
+  ov.innerHTML = `<div class="box"><h2>Ai đang học nào?</h2><div class="profile-list">${P.list.map(x => { const st = profileState(x.id); return `<button class="profile-pick ${x.id === P.active ? 'on' : ''}" data-pid="${x.id}"><span class="profile-badge">${esc(profileName(st).charAt(0).toUpperCase())}</span><b>${esc(profileName(st))}</b><small>${['2–3', '3–4', '5–6'][st.level - 1] || ''} tuổi · ${st.stars} ⭐</small></button>`; }).join('')}</div><button class="pill" id="ppClose">Đóng</button></div>`;
+  document.body.append(ov);
+  ov.querySelector('#ppClose').onclick = () => ov.remove();
+  ov.querySelectorAll('[data-pid]').forEach(b => b.onclick = () => { ov.remove(); if (b.dataset.pid !== P.active) { switchProfile(b.dataset.pid); say(L.hello); } });
+}
 
 /* ---------- Hành trình học ngắn mỗi ngày ---------- */
 const dayKey = (d = new Date()) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
 const dayRecord = (key = dayKey()) => {
   S.daily ||= {};
-  return S.daily[key] ||= { learn: [], story: false, play: false, move: false, minutes: 0 };
+  return S.daily[key] ||= { learn: [], story: false, play: false, move: false, minutes: 0, right: 0, wrong: 0, stories: [] };
 };
 const ageProfile = () => ([
   { label: '2–3 tuổi', cards: 6, minutes: 6, focus: 'Nghe, gọi tên và bắt chước cùng ba mẹ' },
@@ -33,14 +75,17 @@ function recordDaily(type, value = true) {
   const r = dayRecord();
   if (type === 'learn') {
     if (!r.learn.includes(value)) r.learn.push(value);
+  } else if (type === 'story' && typeof value === 'string') {
+    r.story = true; r.stories ||= [];
+    if (!r.stories.includes(value)) r.stories.push(value);
   } else r[type] = value;
   const keys = Object.keys(S.daily).sort();
   while (keys.length > 90) delete S.daily[keys.shift()];
   save();
 }
-const weekRecords = () => Array.from({ length: 7 }, (_, i) => {
-  const d = new Date(); d.setDate(d.getDate() - (6 - i));
-  const key = dayKey(d), r = S.daily[key] || { learn: [], story: false, play: false, move: false, minutes: 0 };
+const weekRecords = (offset = 0) => Array.from({ length: 7 }, (_, i) => {
+  const d = new Date(); d.setDate(d.getDate() - (6 - i) - offset);
+  const key = dayKey(d), r = S.daily[key] || { learn: [], story: false, play: false, move: false, minutes: 0, right: 0, wrong: 0, stories: [] };
   return { key, label: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][d.getDay()], r, done: dailyDone(r) };
 });
 const favorite = key => (S.favorites || []).includes(key);
@@ -184,8 +229,8 @@ function playOne(t, my) {
 function say(texts, done) {
   stop();
   const list = (Array.isArray(texts) ? texts : [texts]).filter(Boolean);
-  if (S.muted) { if (done) setTimeout(done, 300); return; }
   const my = tok; let i = 0;
+  if (S.muted) { if (done) setTimeout(() => { if (my === tok) done(); }, 300); return; } // không gọi tiếp nếu bé đã chuyển màn hình
   const next = () => {
     if (my !== tok) return;
     if (i >= list.length) { if (done) done(); return; }
@@ -252,8 +297,10 @@ function home() {
   const seen = Object.keys(S.seen).length, tc = todayCat(), profile = ageProfile(), dr = dayRecord(), done = dailyDone(dr);
   const tcSeen = Object.keys(S.seen).filter(k => k.startsWith(tc.id + ':')).length, tcN = pool(tc.id, true).length;
   const showInstall = isIOS && !standalone && S.installHint;
+  const reviewCount = dueReviews().length;
   const task = (ok, icon, title, sub, id) => `<button class="daily-task ${ok ? 'complete' : ''}" id="${id}"><span class="task-check">${ok ? '✓' : icon}</span><span><b>${title}</b><small>${sub}</small></span><span class="go">›</span></button>`;
   screen('home', `<section class="hero"><div class="herotext"><small>🌱 Học ít thôi, hiểu thật vui</small><h1>${esc(greeting())}</h1>
+   ${P.list.length > 1 ? `<button class="profile-chip" id="profileBtn"><span class="profile-badge">${esc(profileName(S).charAt(0).toUpperCase())}</span>${esc(profileName(S))} · Đổi bé</button>` : ''}
    <div class="bubble">Ba mẹ cùng con khám phá một điều mới nhé!</div>
    <button class="btn big" id="startBtn">▶ Bắt đầu bài hôm nay</button></div>
    <img class="nam mascot" id="namHero" src="${MASCOT}" alt="Bạn nhỏ – chạm để nghe chào"></section>
@@ -266,6 +313,7 @@ function home() {
     ${task(dr.play, '🧩', 'Chơi để nhớ', 'Một trò ngắn, không quảng cáo', 'dailyPlay')}
     ${task(dr.move, '🤸', 'Rời màn hình vận động', 'Tìm một đồ vật thật hoặc làm động tác', 'dailyMove')}
    </div></section>
+  ${reviewCount ? `<button class="review-card" id="reviewBtn"><span>🔁</span><span><b>Ôn lại ${reviewCount} hình</b><small>Những hình con cần luyện thêm một chút</small></span><span class="go">›</span></button>` : ''}
   <div class="stats"><div>${ic('🌼')}<b>${seen}</b><small>hình đã xem</small></div><div>${ic('⭐')}<b>${S.stars}</b><small>ngôi sao</small></div><button id="stk">${ic('🎁')}<b>${S.stickers}</b><small>hình dán</small></button></div>
   <button class="today" id="today" style="background:${PAL[2]}"><span class="ring" style="--p:${Math.round(100 * tcSeen / Math.max(1, tcN))}">${ic(tc.icon)}</span><span><small>Chủ đề trong ngày</small><b>${esc(tc.title)}</b><small>${tcSeen}/${tcN} hình đã khám phá</small></span><span class="go">›</span></button>
   <button class="academy-banner" data-go="family"><span>🤝</span><span><b>Cả nhà cùng khám phá</b><small>Xe cộ, tàu điện, động vật · hỏi đáp và cùng chơi</small></span><span>›</span></button><button class="academy-banner" data-go="academy"><span>🔤</span><span><b>Vườn chữ & số</b><small>29 chữ cái · đếm số · tập tô · âm và tiếng</small></span><span>›</span></button><div class="quick">
@@ -284,6 +332,8 @@ function home() {
   $('#dailyMove').onclick = movementBreak;
   $('#namHero').onclick = e => { e.target.classList.remove('pop'); void e.target.offsetWidth; e.target.classList.add('pop'); say(L.hello); };
   $('#stk').onclick = stickerBook;
+  if ($('#reviewBtn')) $('#reviewBtn').onclick = reviewSession;
+  if ($('#profileBtn')) $('#profileBtn').onclick = profilePicker;
   $('#drawBtn').onclick = drawGame;
   if ($('#hideInstall')) $('#hideInstall').onclick = () => { S.installHint = false; save(); home(); };
   M.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
@@ -441,7 +491,7 @@ function story() {
     const t = page === 0 ? [b[1], pg[1]] : [pg[1]];
     say(t, () => { if (S.auto) autoTimer = setTimeout(nextPage, 1300); });
   };
-  const nextPage = () => { if (last) { recordDaily('story'); say(L.story_end); addStar(); confetti(); setTimeout(stories, 2600); } else { page++; story(); } };
+  const nextPage = () => { if (last) { recordDaily('story', b[1]); say(L.story_end); addStar(); confetti(); setTimeout(stories, 2600); } else { page++; story(); } };
   $('#back').onclick = stories; $('#read').onclick = read; $('#pic').onclick = read;
   $('#prev').onclick = () => { page = Math.max(0, page - 1); story(); };
   $('#next').onclick = nextPage;
@@ -497,13 +547,13 @@ function shelf() {
 }
 async function markCachedVideos() {
   if (!('caches' in window)) return;
-  const c = await caches.open('benam-video-v1');
   A.videos.forEach(async (v, i) => { const hit = await caches.match(new URL(v.file, location).href); const el = M.querySelector(`[data-vs="${i}"]`); if (el) el.textContent = hit ? '✓ offline' : ''; });
 }
 async function cacheVideo(v) {
   if (!('caches' in window)) return false;
-  const c = await caches.open('benam-video-v1'), url = new URL(v.file, location).href;
-  if (await c.match(url)) return true;
+  const url = new URL(v.file, location).href;
+  if (await caches.match(url)) return true; // đã có trong gói offline chính: không lưu lần hai
+  const c = await caches.open('benam-video-v1');
   try { const r = await fetch(url, { cache: 'reload' }); if (r.ok && r.status === 200) { await c.put(url, r); return true; } } catch (e) {}
   return false;
 }
@@ -538,8 +588,12 @@ function prompt(c, a) { return c === 'numbers' ? `Bạn hãy tìm số ${lower1(
 function choiceArt(c, a) { return c === 'numbers' ? `<span class="numbtn">${a[0]}</span>` : pic(a[0]); }
 function quiz(c) {
   const nOpt = [2, 3, 4][S.level - 1];
-  const opts = shuffle(pool(c)).slice(0, nOpt), t = rnd(opts.length);
-  let solved = false;
+  const pl = pool(c), due = dueIndexes(c).filter(i => pl[i]);
+  let opts = shuffle(pl).slice(0, nOpt), t = rnd(opts.length);
+  // Ưu tiên hình bé cần ôn (nửa số câu hỏi)
+  if (due.length && Math.random() < .5) { const ti = due[rnd(due.length)]; opts = shuffle([pl[ti], ...shuffle(pl.filter((_, j) => j !== ti)).slice(0, nOpt - 1)]); t = opts.indexOf(pl[ti]); }
+  const rkey = c + ':' + pl.indexOf(opts[t]);
+  let solved = false, missed = false;
   screen('games', `<div class="row sp"><button class="pill" id="back">‹ Chủ đề</button><span class="pill">${ic('⭐')} ${S.stars}</span></div>
   <section class="stage"><h2 style="margin-top:6px">${esc(prompt(c, opts[t]))}</h2><button class="pill" id="again">🔊 Nghe lại</button>
   <div class="choices ${nOpt === 3 ? 'c3' : ''}">${opts.map((a, i) => `<button class="choice" data-i="${i}" aria-label="${esc(a[1])}">${choiceArt(c, a)}</button>`).join('')}</div>
@@ -548,8 +602,8 @@ function quiz(c) {
   $('#back').onclick = quizMenu; $('#again').onclick = ask; $('#nextQ').onclick = () => quiz(c);
   M.querySelectorAll('.choice').forEach(b => b.onclick = () => {
     if (solved) return; const i = +b.dataset.i;
-    if (i === t) { solved = true; b.classList.add('good'); $('#fb').textContent = '⭐ Đúng rồi!'; recordDaily('play'); addStar(); confetti(); say([c === 'letters' ? opts[t][1] : opts[t][1], good()], () => { autoTimer = setTimeout(() => quiz(c), 900); }); }
-    else { b.classList.add('bad', 'wiggle'); $('#fb').textContent = '💛 Thử lại nhé!'; say(tryAgain()); }
+    if (i === t) { solved = true; if (!missed) reviewMark(rkey, true); b.classList.add('good'); $('#fb').textContent = '⭐ Đúng rồi!'; recordDaily('play'); addStar(); confetti(); say([c === 'letters' ? opts[t][1] : opts[t][1], good()], () => { autoTimer = setTimeout(() => quiz(c), 900); }); }
+    else { if (!missed) { missed = true; reviewMark(rkey, false); } b.classList.add('bad', 'wiggle'); $('#fb').textContent = '💛 Thử lại nhé!'; say(tryAgain()); }
   });
   ask(); cleanup = () => clearTimeout(autoTimer);
 }
@@ -559,7 +613,8 @@ function soundGame() {
   if (withCall.length < 2) { toast('Hãy hiện lại chủ đề Bạn động vật hoặc Xe cộ để chơi trò này'); return games(); }
   const target = withCall[rnd(withCall.length)];
   const others = shuffle(withCall.filter(a => A.calls[a[1]] !== A.calls[target[1]])).slice(0, [1, 2, 3][S.level - 1]);
-  const opts = shuffle([target, ...others]); let solved = false;
+  const opts = shuffle([target, ...others]); let solved = false, missed = false;
+  const srcCat = CAT.animals && CAT.animals.items.includes(target) ? 'animals' : 'vehicles', rkey = srcCat + ':' + CAT[srcCat].items.indexOf(target);
   screen('games', `<div class="row sp"><button class="pill" id="back">‹ Trò chơi</button><span class="pill">${ic('⭐')} ${S.stars}</span></div>
   <section class="stage"><h2 style="margin-top:6px">🎵 ${esc(L.which_call)}</h2><button class="btn" id="again">🔊 Nghe tiếng kêu</button>
   <div class="choices ${opts.length === 3 ? 'c3' : ''}">${opts.map((a, i) => `<button class="choice" data-i="${i}">${pic(a[0])}</button>`).join('')}</div>
@@ -568,8 +623,8 @@ function soundGame() {
   $('#back').onclick = games; $('#again').onclick = ask; $('#nextQ').onclick = soundGame;
   M.querySelectorAll('.choice').forEach(b => b.onclick = () => {
     if (solved) return; const a = opts[+b.dataset.i];
-    if (a === target) { solved = true; b.classList.add('good'); recordDaily('play'); addStar(); confetti(); say([a[1], A.calls[a[1]], good()], () => { autoTimer = setTimeout(soundGame, 900); }); }
-    else { b.classList.add('bad', 'wiggle'); say(tryAgain()); }
+    if (a === target) { solved = true; if (!missed) reviewMark(rkey, true); b.classList.add('good'); recordDaily('play'); addStar(); confetti(); say([a[1], A.calls[a[1]], good()], () => { autoTimer = setTimeout(soundGame, 900); }); }
+    else { if (!missed) { missed = true; reviewMark(rkey, false); } b.classList.add('bad', 'wiggle'); say(tryAgain()); }
   });
   ask(); cleanup = () => clearTimeout(autoTimer);
 }
@@ -694,6 +749,8 @@ function parents() {
   screen('', `<div class="phead"><img class="mascot" src="${MASCOT}" alt=""><div><h2 style="margin:0">Góc ba mẹ</h2><p class="sub">Cài đặt, soạn nội dung và theo dõi bé${S.childName ? ' ' + esc(S.childName) : ''}.</p></div></div>
   <div class="panel"><h3>👶 Bé của bạn</h3><label>Tên bé<input id="cname" class="inp" maxlength="20" placeholder="Ví dụ: Bin" value="${esc(S.childName)}"></label>
    <p style="margin:10px 0 6px;font-weight:700">Độ tuổi</p><div class="seg">${lv.map((l, i) => `<button data-lv="${i + 1}" class="${S.level === i + 1 ? 'on' : ''}">${l[0]}</button>`).join('')}</div><p class="sub">${lv[S.level - 1][1]}</p></div>
+  <div class="panel"><h3>👨‍👩‍👧 Các bé trong nhà</h3><p class="sub">Mỗi bé có tiến độ, ngôi sao và bài ôn tập riêng. Nội dung ba mẹ soạn dùng chung.</p><div class="profile-rows">${P.list.map(x => { const st = profileState(x.id), on = x.id === P.active; return `<div class="profile-row ${on ? 'on' : ''}"><span class="profile-badge">${esc(profileName(st).charAt(0).toUpperCase())}</span><span class="profile-info"><b>${esc(profileName(st))}</b><small>${['2–3', '3–4', '5–6'][st.level - 1] || ''} tuổi · ${st.stars} ⭐${on ? ' · đang học' : ''}</small></span>${on ? '' : `<button class="pill" data-use="${x.id}">Chọn</button>`}${P.list.length > 1 ? `<button class="pill" data-del="${x.id}">Xóa</button>` : ''}</div>`; }).join('')}</div>
+   ${P.list.length < MAX_PROFILES ? '<button class="btn alt" id="addKid">＋ Thêm bé</button>' : ''}</div>
   <div class="panel"><h3>🔊 Giọng đọc</h3>
    <p style="margin:4px 0 6px;font-weight:700">Tốc độ đọc</p><div class="seg">${sp.map(x => `<button data-sp="${x[0]}" class="${S.speed === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div>
    <label style="margin-top:14px">Âm lượng <input type="range" id="vol" min="0.3" max="1.5" step="0.1" value="${S.vol}"></label>
@@ -708,9 +765,9 @@ function parents() {
    <p class="sub">${isIOS ? (standalone ? '✅ App đã được cài trên màn hình chính.' : 'Cài lên iPhone/iPad: Safari → nút Chia sẻ → “Thêm vào MH chính”.') : 'Trên Android/máy tính: menu trình duyệt → “Cài đặt ứng dụng”.'}</p></div>
   <div class="panel"><div class="row sp" style="margin-top:0"><h3>📊 7 ngày gần đây</h3><b>${activeDays}/7 ngày có học</b></div><div class="week-chart">${week.map(x => `<div class="week-col"><div class="week-bar"><i style="height:${x.done * 25}%"></i></div><b>${x.done}/4</b><small>${x.label}</small></div>`).join('')}</div>
    <div class="stats" style="margin:16px 0 12px"><div>${ic('🌼')}<b>${Object.keys(S.seen).length}</b><small>hình đã xem</small></div><div>${ic('❤️')}<b>${(S.favorites || []).length}</b><small>hình yêu thích</small></div><div>${ic('⭐')}<b>${S.stars}</b><small>ngôi sao</small></div></div>
-   <p class="sub">Biểu đồ ghi nhận 4 bước: xem hình, nghe truyện, chơi và vận động. Không tạo áp lực duy trì chuỗi ngày.</p><button class="pill" id="reset">Xóa tiến độ</button></div>
+   <p class="sub">Biểu đồ ghi nhận 4 bước: xem hình, nghe truyện, chơi và vận động. Không tạo áp lực duy trì chuỗi ngày.</p><div class="row" style="justify-content:flex-start"><button class="btn" id="report">📈 Báo cáo tuần</button><button class="pill" id="reset">Xóa tiến độ của bé này</button></div></div>
   <div class="panel tips"><h3>💡 Học cùng bé hiệu quả</h3><ul><li>Người lớn nên ngồi cạnh, chỉ hình và trò chuyện; ứng dụng không thay thế tương tác thật.</li><li>Mỗi lần khoảng 6–15 phút tùy tuổi, dừng khi bé mất hứng thú.</li><li>Hỏi một câu đơn giản: “Con thấy gì?”, “Vì sao?”, rồi chờ bé trả lời.</li><li>Sau mỗi buổi, cất màn hình và cùng chơi đồng dao, tìm đồ vật hoặc kể lại.</li></ul></div>
-  <div class="panel"><h3>Ghi công</h3><p class="sub">Hình minh họa: Twemoji (CC-BY 4.0). Phông chữ Baloo 2 (SIL OFL). Giọng bé trai tổng hợp từ mô hình VAIS-1000 (CC-BY 4.0) bằng Piper. Phiên bản ${A.version}.</p></div>`);
+  <div class="panel"><h3>Ghi công</h3><p class="sub">Hình minh họa: Twemoji (CC-BY 4.0). Phông chữ Baloo 2 (SIL OFL). Giọng bé trai tổng hợp từ mô hình VAIS-1000 (CC-BY 4.0) bằng Piper. Phiên bản ${APP_VERSION}.</p></div>`);
   M.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { S.level = +b.dataset.lv; save(); parents(); });
   M.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { S.speed = +b.dataset.sp; save(); parents(); say(L.good1); });
   M.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => { S.timer = +b.dataset.tm; save(); startTimer(); parents(); });
@@ -722,7 +779,14 @@ function parents() {
   $('#edit').onclick = editorHome;
   $('#vol').oninput = e => { S.vol = +e.target.value; save(); };
   $('#vol').onchange = () => say('Con mèo');
-  $('#reset').onclick = e => { const b = e.currentTarget; if (b.dataset.sure) { const keep = { childName: S.childName, level: S.level, speed: S.speed, onboarded: true }; S = Object.assign({}, DEF, keep); save(); parents(); toast('Đã xóa tiến độ'); } else { b.dataset.sure = 1; b.textContent = 'Bấm lần nữa để xóa hẳn'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Xóa tiến độ'; } }, 4000); } };
+  $('#reset').onclick = e => { const b = e.currentTarget; if (b.dataset.sure) { const keep = { childName: S.childName, level: S.level, onboarded: true, ...Object.fromEntries(DEVICE_KEYS.map(k => [k, S[k]])) }; S = Object.assign(freshState(), keep); save(); parents(); toast('Đã xóa tiến độ'); } else { b.dataset.sure = 1; b.textContent = 'Bấm lần nữa để xóa hẳn'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Xóa tiến độ của bé này'; } }, 4000); } };
+  $('#report').onclick = weeklyReport;
+  if ($('#addKid')) $('#addKid').onclick = () => addProfile(parents);
+  M.querySelectorAll('[data-use]').forEach(b => b.onclick = () => { switchProfile(b.dataset.use, parents); toast('Đã chuyển sang ' + profileName(S)); });
+  M.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+    if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Bấm lần nữa để xóa'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Xóa'; } }, 4000); return; }
+    deleteProfile(b.dataset.del); toast('Đã xóa hồ sơ'); parents();
+  });
   $('#dlv').onclick = async () => {
     const b = $('#dlv'); b.disabled = true; let ok = 0;
     for (const [i, v] of A.videos.entries()) { b.textContent = `Đang tải video ${i + 1}/${A.videos.length}…`; if (await cacheVideo(v)) ok++; }
@@ -740,7 +804,7 @@ async function offlineInfo() {
   const keys = await caches.keys(), core = keys.find(k => k.startsWith('benam-core-'));
   let have = 0; if (core) { const c = await caches.open(core); have = (await c.keys()).length; }
   const vids = (await Promise.all(A.videos.map(v => caches.match(new URL(v.file, location).href)))).filter(Boolean).length;
-  return { have, total: A.precacheCount, vids };
+  return { have, total: (self.PRECACHE || []).length || A.precacheCount, vids };
 }
 async function offlineStatus() {
   const el = $('#offStat'); if (!el) return;
@@ -790,6 +854,13 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     setTimeout(offlineLine, 2000);
   }).catch(() => {});
 }
+/* Đếm phút học thật (khi bé đang chạm hoặc xem video); chỉ lưu trong máy cho báo cáo tuần */
+let lastAct = Date.now();
+['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { lastAct = Date.now(); }, { capture: true, passive: true }));
+setInterval(() => {
+  const v = document.querySelector('video'), watching = v && !v.paused;
+  if (!document.hidden && (watching || Date.now() - lastAct < 120000)) { const r = dayRecord(); r.minutes = (r.minutes || 0) + 1; save(); }
+}, 60000);
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
 preload('common');

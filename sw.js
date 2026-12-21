@@ -1,6 +1,6 @@
-// Phiên bản 20261220-academy-v3
+// Phiên bản 20261221-v340 (phải trùng self.VERSION trong precache.js – npm test sẽ kiểm tra)
 /* Học cùng bé – service worker: học offline toàn bộ (âm thanh, hình ảnh, video) */
-importScripts('./precache.js?v=20261220-academy-v3'); // self.PRECACHE = [...], self.VERSION = '...'
+importScripts('./precache.js?v=20261221-v340'); // self.PRECACHE = [...], self.VERSION = '...'
 const CORE = 'benam-core-' + self.VERSION;
 const VIDEO = 'benam-video-v1';
 
@@ -23,7 +23,12 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith('benam-core-') && k !== CORE) await caches.delete(k);
+    const videosInCore = self.PRECACHE.some(u => u.endsWith('.mp4'));
+    for (const k of await caches.keys()) {
+      if (k.startsWith('benam-core-') && k !== CORE) await caches.delete(k);
+      // video đã nằm trong gói offline chính: bỏ bản sao cũ để đỡ tốn bộ nhớ
+      if (k === VIDEO && videosInCore) await caches.delete(k);
+    }
     await self.clients.claim();
   })());
 });

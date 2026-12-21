@@ -9,4 +9,18 @@ ok(A.cats.length>=27,'Thiếu chủ đề mở rộng');ok(A.stories.length>=24,
 ok(A.poems.filter(p=>p[3]&&/dân gian/.test(p[3].kind)).length>=12,'Thiếu ca dao/đồng dao dân gian');ok(Object.keys(A.facts||{}).length>=30,'Thiếu kiến thức mở rộng');
 const app=read('app.js');for(const name of ['recordDaily','favoritesView','movementBreak','weekRecords'])ok(app.includes(`function ${name}`)||app.includes(`const ${name}`),`Thiếu ${name}`);
 ok(!/install[\s\S]*?\.catch\(\(\) => \{\}\)/.test(read('sw.js')),'Install offline đang bỏ qua lỗi');
-console.log('✓ Cấu trúc, dữ liệu, offline và hành trình học đều hợp lệ.');
+
+// 3.4: phiên bản Service Worker phải trùng precache, mọi script trang chủ phải có trong gói offline
+const swV=(/precache\.js\?v=([^'"]+)/.exec(read('sw.js'))||[])[1];ok(swV&&swV===box.self.VERSION,`sw.js (${swV}) chưa trùng VERSION trong precache.js (${box.self.VERSION})`);
+for(const m of read('index.html').matchAll(/<script src="\.\/([^"]+)"/g)){ok(fs.existsSync(path.join(root,m[1])),`Thiếu ${m[1]}`);ok(box.self.PRECACHE.includes('./'+m[1]),`Offline thiếu ./${m[1]}`);}
+ok(new Set(box.self.PRECACHE).size===box.self.PRECACHE.length,'Danh sách offline bị trùng file');
+const pkg=JSON.parse(read('package.json'));ok(app.includes(`APP_VERSION = '${pkg.version}'`),'APP_VERSION trong app.js chưa trùng package.json');
+// 3.4: tính năng mới
+for(const name of ['switchProfile','addProfile','deleteProfile','profilePicker'])ok(app.includes(`function ${name}`),`Thiếu ${name}`);
+const prog=read('progress.js');for(const name of ['reviewMark','dueReviews','reviewSession','weeklyReport'])ok(prog.includes(`function ${name}`),`Thiếu ${name}`);
+const tb={};vm.runInNewContext(read('trace.js')+';this.GLYPHS=GLYPHS;this.glyphFor=glyphFor;',tb);
+for(const l of A.letters)ok(tb.GLYPHS[l[0]],`Chưa có nét mẫu cho chữ ${l[0]}`);
+for(let d=0;d<=9;d++)ok(tb.GLYPHS[d],`Chưa có nét mẫu cho số ${d}`);
+ok(tb.glyphFor('100').strokes.length===3&&tb.glyphFor('100').w===280,'Ghép nét số nhiều chữ số sai');
+for(const [k,g] of Object.entries(tb.GLYPHS))for(const d of g)ok(/^M[\d. ]+([LQ][\d. ]+)+$/.test(d),`Nét mẫu ${k} không hợp lệ: ${d}`);
+console.log('✓ Cấu trúc, dữ liệu, offline, hồ sơ bé, ôn tập, báo cáo và tập tô đều hợp lệ.');

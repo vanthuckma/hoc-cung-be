@@ -13,6 +13,7 @@
 - Lưu hình yêu thích và ôn lại; tiến độ 7 ngày không gây áp lực “giữ chuỗi”.
 - Góc ba mẹ có khóa giữ 2 giây, hẹn giờ nghỉ mắt, tốc độ đọc, âm lượng và quản lý dữ liệu.
 - Ba mẹ có thể thêm ảnh, chủ đề, truyện và ghi giọng của mình ngay trên thiết bị.
+- Từ 3.4: ôn tập thông minh, báo cáo tuần cho ba mẹ, tập tô theo nét mẫu và nhiều hồ sơ bé trên một máy.
 - Cài như ứng dụng và học offline; dữ liệu cá nhân chỉ lưu trong máy.
 
 ## Chạy trên máy tính
@@ -46,7 +47,7 @@ git commit -m "Hoan thien hanh trinh Hoc cung be"
 git push origin main
 ```
 
-Trong GitHub chọn **Settings → Pages → Deploy from a branch → main / (root)**. Mỗi lần cập nhật học liệu cốt lõi, hãy đổi `VERSION` trong `precache.js` và tham số phiên bản trong `sw.js` để thiết bị nhận bản mới.
+Trong GitHub chọn **Settings → Pages → Deploy from a branch → main / (root)**. Mỗi lần phát hành, đổi `VERSION` trong `precache.js` và tham số `?v=` trong `sw.js` thành cùng một giá trị, đổi `version` trong `package.json` và `APP_VERSION` trong `app.js`. `npm test` sẽ báo lỗi nếu các giá trị này lệch nhau hoặc file mới chưa có trong gói offline.
 
 ## Cấu trúc
 
@@ -55,6 +56,8 @@ Trong GitHub chọn **Settings → Pages → Deploy from a branch → main / (ro
 | `index.html`, `style.css`, `app.js` | Giao diện, hành trình học và trò chơi |
 | `data.js`, `editor.js` | Nội dung đóng gói và trình soạn của phụ huynh |
 | `content-expansion.js` | Học liệu mở rộng 2–6 tuổi và dữ liệu kiểm định |
+| `progress.js` | Ôn tập thông minh và báo cáo tuần |
+| `trace.js` | Nét mẫu chữ cái, chữ số và tập tô có hướng dẫn |
 | `audio/`, `img/`, `video/`, `font/` | Học liệu local |
 | `manifest.json`, `sw.js`, `precache.js` | Cài PWA và sử dụng offline |
 | `tools/` | Công cụ tạo học liệu |

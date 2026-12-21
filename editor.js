@@ -115,7 +115,7 @@ function editorHome() {
   <div class="grid">${bi.filter(c => c.id !== 'numbers' && c.id !== 'letters').map((c, i) => { const off = UC.hidden.includes(c.id), nh = (UC.hiddenItems[c.id] || []).length;
     return `<div class="tile" style="background:${off ? '#eee' : PAL[i % 6]};opacity:${off ? .55 : 1}">${ic(c.icon)}<b>${esc(c.title)}</b><small>${off ? 'Đang ẩn' : nh ? `Ẩn ${nh} hình` : 'Đang hiện'}</small><div class="row" style="margin:6px 0 0"><button class="pill" data-tg="${c.id}">${off ? 'Hiện' : 'Ẩn'}</button>${off ? '' : `<button class="pill" data-hi="${c.id}">Hình</button>`}</div></div>`; }).join('')}</div>
   <div class="panel"><h3>Truyện có sẵn</h3><div class="row" style="justify-content:flex-start">${BUILTIN.stories.map(s => { const off = UC.hiddenStories.includes(s[1]); return `<button class="pill ${off ? '' : 'on'}" data-hs="${esc(s[1])}">${off ? '🙈' : '👁'} ${esc(s[1])}</button>`; }).join('')}</div></div>
-  <div class="panel"><h3>💾 Sao lưu</h3><p class="sub">Lưu toàn bộ nội dung đã soạn (kèm ảnh và tiếng) ra một file, để chép sang iPad/điện thoại khác hoặc phòng khi xóa app.</p>
+  <div class="panel"><h3>💾 Sao lưu</h3><p class="sub">Lưu toàn bộ nội dung đã soạn (kèm ảnh và tiếng) cùng tiến độ của các bé ra một file, để chép sang iPad/điện thoại khác hoặc phòng khi xóa app.</p>
    <div class="row" style="justify-content:flex-start"><button class="btn alt" id="exp">⬇️ Xuất file sao lưu</button><button class="btn alt" id="imp">⬆️ Nhập file sao lưu</button></div></div>`);
   $('#back').onclick = parents;
   $('#addCat').onclick = () => { const c = { id: 'u_' + uid(), title: 'Chủ đề mới', icon: '⭐', items: [] }; editCat(c, true); };
@@ -286,10 +286,24 @@ function editPage(s, i, isNew) {
 
 /* ---- sao lưu ---- */
 const b64 = blob => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); });
+/* Sao lưu cả hồ sơ và tiến độ các bé (bản 3.4) */
+function backupProgress() {
+  save();
+  return { profiles: P, states: Object.fromEntries(P.list.map(x => [x.id, localStorage.getItem(stateKey(x.id))])) };
+}
+function restoreProgress(pr) {
+  if (!pr || !pr.profiles || !Array.isArray(pr.profiles.list) || !pr.profiles.list.length) return false;
+  const ok = x => x && /^p[0-9a-z]+$/.test(x.id);
+  if (!pr.profiles.list.every(ok)) return false;
+  for (const x of P.list) localStorage.removeItem(stateKey(x.id));
+  for (const x of pr.profiles.list) { const st = pr.states && pr.states[x.id]; if (typeof st === 'string') localStorage.setItem(stateKey(x.id), st); }
+  localStorage.setItem('benam-profiles', JSON.stringify({ active: pr.profiles.list.some(x => x.id === pr.profiles.active) ? pr.profiles.active : pr.profiles.list[0].id, list: pr.profiles.list.map(x => ({ id: x.id })) }));
+  return true;
+}
 async function exportBackup() {
   const media = {}, keys = await idbDo('media', 'readonly', s => s.getAllKeys());
   for (const k of keys) { const b = await getMedia(k); if (b) media[k] = await b64(b); }
-  const blob = new Blob([JSON.stringify({ app: 'hoc-cung-be', v: 1, content: UC, media })], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ app: 'hoc-cung-be', v: 2, content: UC, media, progress: backupProgress() })], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   a.download = 'hoc-cung-be-sao-luu-' + new Date().toLocaleDateString('vi-VN').replace(/\//g, '-') + '.json';
   document.body.append(a); a.click(); a.remove();
@@ -302,7 +316,9 @@ function importBackup() {
       const j = JSON.parse(await inp.files[0].text());
       if (j.app !== 'hoc-cung-be') throw 0;
       for (const [k, d] of Object.entries(j.media || {})) { const b = await (await fetch(d)).blob(); await putMedia(k, b); }
-      UC = Object.assign(UDEF(), j.content); await saveUC(); await loadUser(); toast('Đã nhập nội dung ✓'); editorHome();
+      UC = Object.assign(UDEF(), j.content); await saveUC();
+      if (j.progress && restoreProgress(j.progress)) { toast('Đã nhập nội dung và tiến độ các bé ✓'); setTimeout(() => location.reload(), 900); return; }
+      await loadUser(); toast('Đã nhập nội dung ✓'); editorHome();
     } catch (e) { toast('File sao lưu không hợp lệ'); }
   };
   inp.click();

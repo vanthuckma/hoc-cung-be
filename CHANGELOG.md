@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.4.0 – Học vững, cả nhà cùng theo dõi
+
+- Ôn tập thông minh: hình, chữ, số bé chọn sai lần đầu sẽ quay lại trong mục "Ôn lại" trên trang chủ và trong trò Tìm hình, rồi giãn dần sau 1, 2, 4, 7 ngày.
+- Báo cáo tuần trong Góc ba mẹ: ngày học, số phút học thật, hình đã xem, truyện đã nghe, tỉ lệ đúng ngay lần đầu, chủ đề bé thích, hình cần ôn và gợi ý cho tuần tới; chia sẻ bằng tin nhắn.
+- Tập tô theo nét mẫu cho 29 chữ cái và số: chấm bắt đầu, mũi tên chiều viết, thứ tự nét, nút "Xem mẫu" và chấm sao nhẹ nhàng.
+- Nhiều hồ sơ bé (tối đa 4): mỗi bé có tên, độ tuổi, tiến độ, ngôi sao và bài ôn riêng; đổi bé ngay trên trang chủ.
+- File sao lưu nay có cả tiến độ các bé.
+- Sửa: Góc ba mẹ hiển thị đúng số phiên bản; Service Worker luôn trùng phiên bản gói offline (có kiểm tra tự động); đếm đúng số file offline; video không còn bị lưu hai lần; trạng thái mặc định không còn dùng chung giữa các lần xóa tiến độ; khi tắt tiếng, chuyển màn hình không còn bị trò chơi cũ mở lại.
+
 ## 3.0.0 – Hành trình mỗi ngày
 
 - Thiết kế lại trang chủ thành hành trình 4 bước theo độ tuổi.
