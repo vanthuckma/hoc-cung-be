@@ -12,7 +12,7 @@ const nm = t => S.childName ? String(t).replace(/(?<![\p{L}])(?<![Ee]m )([Bb])é
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* ---------- Lưu tiến độ ---------- */
-const APP_VERSION = '3.4.1';
+const APP_VERSION = '3.4.2';
 const DEF = { speed: 1, childName: '', onboarded: false, installHint: true, level: 2, stars: 0, stickers: 0, seen: {}, auto: false, repeat: false, vol: 1, muted: false, timer: 0, lastCat: 'animals', played: 0, favorites: [], daily: {}, parentTips: true, review: {} };
 const freshState = () => JSON.parse(JSON.stringify(DEF));
 /* Nhiều hồ sơ bé: mỗi bé có tiến độ riêng; cài đặt âm thanh/hẹn giờ dùng chung cho máy. */

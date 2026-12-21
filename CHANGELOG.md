@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.4.2 (2026-12-21)
+
+- minor
+
 ## 3.4.1 (2026-12-21)
 
 - Cai thien va sua loi
