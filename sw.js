@@ -1,6 +1,6 @@
-// Phiên bản 20261221-v340 (phải trùng self.VERSION trong precache.js – npm test sẽ kiểm tra)
+// Phien ban 20261221-v341 (phải trùng self.VERSION trong precache.js – npm test sẽ kiểm tra)
 /* Học cùng bé – service worker: học offline toàn bộ (âm thanh, hình ảnh, video) */
-importScripts('./precache.js?v=20261221-v340'); // self.PRECACHE = [...], self.VERSION = '...'
+importScripts('./precache.js?v=20261221-v341'); // self.PRECACHE = [...], self.VERSION = '...'
 const CORE = 'benam-core-' + self.VERSION;
 const VIDEO = 'benam-video-v1';
 

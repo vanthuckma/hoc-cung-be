@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.4.1 (2026-12-21)
+
+- Cai thien va sua loi
+
 ## 3.4.0 – Học vững, cả nhà cùng theo dõi
 
 - Ôn tập thông minh: hình, chữ, số bé chọn sai lần đầu sẽ quay lại trong mục "Ôn lại" trên trang chủ và trong trò Tìm hình, rồi giãn dần sau 1, 2, 4, 7 ngày.
