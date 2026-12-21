@@ -9,7 +9,12 @@
  "orientation": "any",
  "background_color": "#fbf6ea",
  "theme_color": "#fbf6ea",
- "description": "Bé học và chơi tiếng Việt, giọng bé trai, chạy offline.",
+ "description": "Hình ảnh, giọng đọc, truyện, ca dao, đồng dao, xe cộ và hoạt động cùng ba mẹ cho bé 2–6 tuổi. Không quảng cáo, chạy offline.",
+ "categories": ["education", "kids", "family"],
+ "shortcuts": [
+  {"name":"Học hôm nay","short_name":"Học","url":"./#home","icons":[{"src":"./icon-192.png","sizes":"192x192"}]},
+  {"name":"Truyện & thơ","short_name":"Truyện","url":"./#stories","icons":[{"src":"./icon-192.png","sizes":"192x192"}]}
+ ],
  "icons": [
   {
    "src": "./icon-192.png",

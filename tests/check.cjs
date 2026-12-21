@@ -1,0 +1,12 @@
+const fs=require('fs'),path=require('path'),vm=require('vm');
+const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const ok=(v,m)=>{if(!v)throw new Error(m);};
+for(const f of ['index.html','app.js','editor.js','style.css','data.js','content-expansion.js','manifest.json','sw.js','precache.js'])ok(fs.existsSync(path.join(root,f)),`Thiếu ${f}`);
+JSON.parse(read('manifest.json'));
+const box={self:{}};vm.runInNewContext(read('precache.js'),box);ok(box.self.PRECACHE.length>40,'Danh sách offline quá ít');for(const rel of box.self.PRECACHE)ok(fs.existsSync(path.join(root,rel.replace(/^\.\//,''))),`Offline thiếu ${rel}`);
+const dataBox={window:{}};vm.runInNewContext(read('data.js'),dataBox);vm.runInNewContext(read('content-expansion.js'),dataBox);const A=dataBox.window.APP;
+ok(A.cats.length>=27,'Thiếu chủ đề mở rộng');ok(A.stories.length>=24,'Thiếu truyện');ok(A.poems.length>=50,'Thiếu thơ/đồng dao');ok(A.videos.length>=10,'Thiếu video');ok(A.cats.reduce((n,c)=>n+c.items.length,0)>=390,'Thiếu học liệu hình');
+ok(A.poems.filter(p=>p[3]&&/dân gian/.test(p[3].kind)).length>=12,'Thiếu ca dao/đồng dao dân gian');ok(Object.keys(A.facts||{}).length>=30,'Thiếu kiến thức mở rộng');
+const app=read('app.js');for(const name of ['recordDaily','favoritesView','movementBreak','weekRecords'])ok(app.includes(`function ${name}`)||app.includes(`const ${name}`),`Thiếu ${name}`);
+ok(!/install[\s\S]*?\.catch\(\(\) => \{\}\)/.test(read('sw.js')),'Install offline đang bỏ qua lỗi');
+console.log('✓ Cấu trúc, dữ liệu, offline và hành trình học đều hợp lệ.');

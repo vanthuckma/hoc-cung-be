@@ -12,10 +12,43 @@ const nm = t => S.childName ? String(t).replace(/(?<![\p{L}])(?<![Ee]m )([Bb])é
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* ---------- Lưu tiến độ ---------- */
-const DEF = { speed: 1, childName: '', onboarded: false, installHint: true, level: 2, stars: 0, stickers: 0, seen: {}, auto: false, repeat: false, vol: 1, muted: false, timer: 0, lastCat: 'animals', played: 0 };
+const DEF = { speed: 1, childName: '', onboarded: false, installHint: true, level: 2, stars: 0, stickers: 0, seen: {}, auto: false, repeat: false, vol: 1, muted: false, timer: 0, lastCat: 'animals', played: 0, favorites: [], daily: {}, parentTips: true };
 let S = DEF;
 try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem('benam') || '{}')); } catch (e) {}
 function save() { try { localStorage.setItem('benam', JSON.stringify(S)); } catch (e) {} }
+
+/* ---------- Hành trình học ngắn mỗi ngày ---------- */
+const dayKey = (d = new Date()) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
+const dayRecord = (key = dayKey()) => {
+  S.daily ||= {};
+  return S.daily[key] ||= { learn: [], story: false, play: false, move: false, minutes: 0 };
+};
+const ageProfile = () => ([
+  { label: '2–3 tuổi', cards: 6, minutes: 6, focus: 'Nghe, gọi tên và bắt chước cùng ba mẹ' },
+  { label: '3–4 tuổi', cards: 10, minutes: 10, focus: 'Quan sát, trả lời và vận động' },
+  { label: '5–6 tuổi', cards: 12, minutes: 15, focus: 'Hiểu từ mới, kể lại và giải quyết tình huống' }
+][Math.max(0, Math.min(2, S.level - 1))]);
+const dailyDone = (r = dayRecord()) => [r.learn.length >= ageProfile().cards, r.story, r.play, r.move].filter(Boolean).length;
+function recordDaily(type, value = true) {
+  const r = dayRecord();
+  if (type === 'learn') {
+    if (!r.learn.includes(value)) r.learn.push(value);
+  } else r[type] = value;
+  const keys = Object.keys(S.daily).sort();
+  while (keys.length > 90) delete S.daily[keys.shift()];
+  save();
+}
+const weekRecords = () => Array.from({ length: 7 }, (_, i) => {
+  const d = new Date(); d.setDate(d.getDate() - (6 - i));
+  const key = dayKey(d), r = S.daily[key] || { learn: [], story: false, play: false, move: false, minutes: 0 };
+  return { key, label: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][d.getDay()], r, done: dailyDone(r) };
+});
+const favorite = key => (S.favorites || []).includes(key);
+function toggleFavorite(key) {
+  S.favorites ||= [];
+  S.favorites = favorite(key) ? S.favorites.filter(x => x !== key) : [...S.favorites, key];
+  save();
+}
 
 /* ---------- Hình ảnh ---------- */
 const SHAPES = {
@@ -179,7 +212,7 @@ function screen(tab, html) {
   document.querySelectorAll('#bar button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
   M.innerHTML = html; window.scrollTo(0, 0);
 }
-function go(t) { ({ home, learn, stories, videos, games })[t](); }
+function go(t) { ({ home, learn, stories, videos, games, academy, family: familyView })[t](); }
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 2600); }
 function confetti() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -216,31 +249,46 @@ function todayCat() {
   const d = new Date(); return list.length ? list[(d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate()) % list.length] : A.cats[0];
 }
 function home() {
-  const seen = Object.keys(S.seen).length, tc = todayCat();
+  const seen = Object.keys(S.seen).length, tc = todayCat(), profile = ageProfile(), dr = dayRecord(), done = dailyDone(dr);
   const tcSeen = Object.keys(S.seen).filter(k => k.startsWith(tc.id + ':')).length, tcN = pool(tc.id, true).length;
   const showInstall = isIOS && !standalone && S.installHint;
-  screen('home', `<section class="hero"><div class="herotext"><small>🌱 Mỗi ngày một khám phá</small><h1>${esc(greeting())}</h1>
-   <div class="bubble">Hôm nay mình cùng nghe, nhìn và chơi nhé!</div>
-   <button class="btn big" id="startBtn">▶ Học tiếp: ${esc(CAT[S.lastCat] ? CAT[S.lastCat].title : tc.title)}</button></div>
+  const task = (ok, icon, title, sub, id) => `<button class="daily-task ${ok ? 'complete' : ''}" id="${id}"><span class="task-check">${ok ? '✓' : icon}</span><span><b>${title}</b><small>${sub}</small></span><span class="go">›</span></button>`;
+  screen('home', `<section class="hero"><div class="herotext"><small>🌱 Học ít thôi, hiểu thật vui</small><h1>${esc(greeting())}</h1>
+   <div class="bubble">Ba mẹ cùng con khám phá một điều mới nhé!</div>
+   <button class="btn big" id="startBtn">▶ Bắt đầu bài hôm nay</button></div>
    <img class="nam mascot" id="namHero" src="${MASCOT}" alt="Bạn nhỏ – chạm để nghe chào"></section>
   ${showInstall ? `<div class="install"><div>${ic('📲')}</div><div><b>Cài “Học cùng bé” lên màn hình chính</b><p>Bấm nút <b>Chia sẻ</b> <span class="share">⬆︎</span> ở thanh dưới Safari → chọn <b>“Thêm vào MH chính”</b>. App sẽ mở toàn màn hình và học được khi không có mạng.</p></div><button class="pill" id="hideInstall" aria-label="Ẩn hướng dẫn">✕</button></div>` : ''}
+  <section class="daily-card"><div class="daily-head"><div><small>HÀNH TRÌNH HÔM NAY · ${esc(profile.label)}</small><h2>${done === 4 ? 'Con đã hoàn thành rồi! 🎉' : `${done}/4 bước nhỏ`}</h2><p>${esc(profile.focus)} · khoảng ${profile.minutes} phút</p></div><div class="daily-ring" style="--p:${done * 25}"><b>${done}</b><small>/4</small></div></div>
+   <div class="daily-progress"><i style="width:${done * 25}%"></i></div>
+   <div class="daily-list">
+    ${task(dr.learn.length >= profile.cards, '🌼', `Khám phá ${profile.cards} hình`, `${dr.learn.length}/${profile.cards} hình hôm nay · ${esc(tc.title)}`, 'dailyLearn')}
+    ${task(dr.story, '📖', 'Nghe một câu chuyện', 'Cùng nghe và hỏi con điều con thích', 'dailyStory')}
+    ${task(dr.play, '🧩', 'Chơi để nhớ', 'Một trò ngắn, không quảng cáo', 'dailyPlay')}
+    ${task(dr.move, '🤸', 'Rời màn hình vận động', 'Tìm một đồ vật thật hoặc làm động tác', 'dailyMove')}
+   </div></section>
   <div class="stats"><div>${ic('🌼')}<b>${seen}</b><small>hình đã xem</small></div><div>${ic('⭐')}<b>${S.stars}</b><small>ngôi sao</small></div><button id="stk">${ic('🎁')}<b>${S.stickers}</b><small>hình dán</small></button></div>
-  <button class="today" id="today" style="background:${PAL[2]}"><span class="ring" style="--p:${Math.round(100 * tcSeen / Math.max(1, tcN))}">${ic(tc.icon)}</span><span><small>Gợi ý hôm nay</small><b>${esc(tc.title)}</b><small>${tcSeen}/${tcN} hình • chạm để học</small></span><span class="go">›</span></button>
-  <div class="quick">
+  <button class="today" id="today" style="background:${PAL[2]}"><span class="ring" style="--p:${Math.round(100 * tcSeen / Math.max(1, tcN))}">${ic(tc.icon)}</span><span><small>Chủ đề trong ngày</small><b>${esc(tc.title)}</b><small>${tcSeen}/${tcN} hình đã khám phá</small></span><span class="go">›</span></button>
+  <button class="academy-banner" data-go="family"><span>🤝</span><span><b>Cả nhà cùng khám phá</b><small>Xe cộ, tàu điện, động vật · hỏi đáp và cùng chơi</small></span><span>›</span></button><button class="academy-banner" data-go="academy"><span>🔤</span><span><b>Vườn chữ & số</b><small>29 chữ cái · đếm số · tập tô · âm và tiếng</small></span><span>›</span></button><div class="quick">
    <button style="background:var(--c3)" data-go="stories">${ic('📖')}Truyện & thơ</button>
    <button style="background:var(--c2)" data-go="videos">${ic('🎬')}Video</button>
    <button style="background:var(--c4)" data-go="games">${ic('🧩')}Trò chơi</button>
    <button style="background:var(--c5)" id="drawBtn">${ic('🎨')}Bé vẽ</button></div>
-  <h2>Thế giới quanh bé</h2>${catGrid()}
-  <p class="sub foot" id="offline">Không quảng cáo • Học offline • Giọng bé trai tiếng Việt</p>`);
-  $('#startBtn').onclick = () => openCat(CAT[S.lastCat] ? S.lastCat : tc.id);
+  <section class="grownup"><div>${ic('🤝')}</div><div><b>Ba mẹ học cùng con</b><p>Mỗi buổi ngắn, hỏi con một câu và cùng tìm đồ vật thật sau khi học.</p></div></section>
+  <h2>Thế giới quanh bé</h2>${catGrid(true)}
+  <p class="sub foot" id="offline">Đang kiểm tra dữ liệu offline…</p>`);
+  $('#startBtn').onclick = () => openCat(tc.id);
   $('#today').onclick = () => openCat(tc.id);
+  $('#dailyLearn').onclick = () => openCat(tc.id);
+  $('#dailyStory').onclick = stories;
+  $('#dailyPlay').onclick = quizMenu;
+  $('#dailyMove').onclick = movementBreak;
   $('#namHero').onclick = e => { e.target.classList.remove('pop'); void e.target.offsetWidth; e.target.classList.add('pop'); say(L.hello); };
   $('#stk').onclick = stickerBook;
   $('#drawBtn').onclick = drawGame;
   if ($('#hideInstall')) $('#hideInstall').onclick = () => { S.installHint = false; save(); home(); };
   M.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
   bindCatGrid();
+  if ($('#allCats')) $('#allCats').onclick = learn;
   offlineLine();
 }
 /* Màn hình chào lần đầu */
@@ -251,21 +299,30 @@ function onboarding(done) {
    <p>Bé học tên con vật, xe cộ, màu sắc, số, chữ cái, nghe truyện và chơi trò chơi.</p>
    <label>Tên của bé (không bắt buộc)<input id="obName" class="inp" maxlength="20" placeholder="Ví dụ: Bin" value="${esc(S.childName)}"></label>
    <p style="margin:12px 0 6px;font-weight:700">Bé bao nhiêu tuổi?</p>
-   <div class="seg" id="obLv">${['1–2 tuổi', '2–3 tuổi', '3–5 tuổi'].map((t, i) => `<button data-lv="${i + 1}" class="${lv === i + 1 ? 'on' : ''}">${t}</button>`).join('')}</div>
+   <div class="seg" id="obLv">${['2–3 tuổi', '3–4 tuổi', '5–6 tuổi'].map((t, i) => `<button data-lv="${i + 1}" class="${lv === i + 1 ? 'on' : ''}">${t}</button>`).join('')}</div>
    <button class="btn big" id="obGo" style="margin-top:16px;width:100%">🎉 Bắt đầu học</button>
    <p class="sub" style="margin-top:10px">Ba mẹ có thể đổi lại trong ⚙️ Góc ba mẹ.</p></div>`;
   document.body.append(ov);
   ov.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { lv = +b.dataset.lv; ov.querySelectorAll('[data-lv]').forEach(x => x.classList.toggle('on', x === b)); });
   ov.querySelector('#obGo').onclick = () => { S.childName = ov.querySelector('#obName').value.trim(); S.level = lv; S.onboarded = true; save(); updateMascot(); ov.remove(); unlock(); say(L.hello); done(); };
 }
-function catGrid() {
-  return '<div class="grid">' + A.cats.map((c, i) => {
+function catGrid(compact = false) {
+  const source = compact ? A.cats.slice(0, 8) : A.cats;
+  return '<div class="grid">' + source.map((c, i) => {
     const n = pool(c.id, true).length, s = Object.keys(S.seen).filter(k => k.startsWith(c.id + ':')).length;
     return `<button class="tile" style="background:${PAL[i % 6]}" data-cat="${c.id}">${s >= n ? '<span class="done">✓</span>' : ''}${ic(c.icon)}<b>${esc(c.title)}</b><small>${n} hình</small></button>`;
-  }).join('') + '</div>';
+  }).join('') + (compact ? `<button class="tile more-tile" id="allCats">＋<b>Xem tất cả</b><small>${A.cats.length} chủ đề</small></button>` : '') + '</div>';
 }
 function bindCatGrid() { M.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => openCat(b.dataset.cat)); }
-function learn() { screen('learn', `<h2>Bé muốn học gì?</h2>${catGrid()}`); bindCatGrid(); }
+function learn() {
+  const fav = S.favorites || [];
+  screen('learn', `<section class="section-intro"><span>${ic('🌼')}</span><div><small>KHO KHÁM PHÁ</small><h1>Bé muốn học gì?</h1><p>Chọn một chủ đề. Mỗi hình đều có giọng đọc tiếng Việt.</p></div></section>
+  ${fav.length ? `<button class="favorite-strip" id="openFav">❤️ <span><b>${fav.length} hình bé thích</b><small>Chạm để xem lại</small></span><span class="go">›</span></button>` : ''}<button class="academy-banner" id="academyOpen"><span>📚</span><span><b>Vườn chữ & số</b><small>Học tiếng Việt và toán vui</small></span><span>›</span></button>${catGrid()}`);
+  $('#academyOpen').onclick = academy;
+  bindCatGrid();
+  if ($('#allCats')) $('#allCats').onclick = learn;
+  if ($('#openFav')) $('#openFav').onclick = favoritesView;
+}
 
 /* ---------- Bài học ---------- */
 function items(id) {
@@ -275,7 +332,7 @@ function items(id) {
 }
 function pool(id, forLesson) {
   const it = items(id);
-  if (id === 'numbers') return it.slice(0, forLesson ? [6, 21, 101][S.level - 1] : [6, 11, 21][S.level - 1]);
+  if (id === 'numbers') return it.slice(0, forLesson ? [11, 31, 101][S.level - 1] : [6, 11, 21][S.level - 1]);
   return it;
 }
 let cat = 'animals', idx = 0, autoTimer = null;
@@ -283,7 +340,9 @@ function openCat(c) { cat = c; idx = 0; S.lastCat = c; save(); preload('c_' + c)
 function cardName(c, a) { return c === 'letters' ? `Chữ ${a[0]}` : a[1]; }
 function lesson() {
   const p = pool(cat, true), a = p[idx];
-  S.seen[cat + ':' + idx] = 1; save();
+  const cardKey = cat + ':' + idx;
+  const fact = A.facts && A.facts[a[1]];
+  S.seen[cardKey] = 1; recordDaily('learn', cardKey); save();
   const call = A.calls[a[1]];
   let picture, extra = '';
   if (cat === 'numbers') {
@@ -294,10 +353,10 @@ function lesson() {
     picture = pic(a[0]);
     extra = `<button class="pill" id="ex" style="margin-top:8px">${pic(a[3], 'ic').replace('class="ic"', 'style="width:46px;height:46px"')} ${esc(a[2])}</button>`;
   } else picture = pic(a[0]);
-  screen('learn', `<div class="row sp"><button class="pill" id="back">‹ Chủ đề</button><button class="pill" id="browse">☷ Tất cả</button><span class="pill">${idx + 1} / ${p.length}</span></div>
+  screen('learn', `<div class="row sp"><button class="pill" id="back">‹ Chủ đề</button><button class="pill" id="browse">☷ Tất cả</button><button class="pill favorite-btn ${favorite(cardKey) ? 'on' : ''}" id="fav" aria-label="Lưu hình yêu thích">${favorite(cardKey) ? '❤️ Đã thích' : '🤍 Yêu thích'}</button><span class="pill">${idx + 1} / ${p.length}</span></div>
   <div class="progress"><i style="width:${100 * (idx + 1) / p.length}%"></i></div>
   <section class="stage"><div class="lessonwrap"><button class="picture" id="pic" aria-label="Nghe tên">${picture}</button>
-  <div><div class="name">${esc(cat === 'letters' ? a[1] : a[1])}</div>${call ? `<div class="call">${esc(call)}</div>` : ''}${extra}
+  <div><div class="name">${esc(cat === 'letters' ? a[1] : a[1])}</div>${call ? `<div class="call">${esc(call)}</div>` : ''}${fact ? `<div class="fact"><span>💡</span><p>${esc(fact)}</p></div>` : ''}${extra}
   <div class="row"><button class="btn" id="listen">🔊 Nghe</button>${call ? '<button class="btn alt" id="callBtn">🎵 Tiếng kêu</button>' : ''}<button class="pill ${S.auto ? 'on' : ''}" id="auto">${S.auto ? '⏸ Tự lật' : '▶ Tự lật'}</button></div></div></div></section>
   <div class="row"><button class="btn alt" id="prev">◀ Trước</button><button class="btn" id="next">Tiếp ▶</button></div>`);
   const speak = done => {
@@ -308,6 +367,7 @@ function lesson() {
     say(t, done);
   };
   $('#back').onclick = learn; $('#browse').onclick = browse;
+  $('#fav').onclick = () => { toggleFavorite(cardKey); lesson(); };
   $('#pic').onclick = () => speak(); $('#listen').onclick = () => speak();
   if (call) $('#callBtn').onclick = () => say(call);
   if ($('#ex')) $('#ex').onclick = () => say(a[2]);
@@ -331,20 +391,49 @@ function browse() {
   M.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { idx = +b.dataset.i; lesson(); });
 }
 
+function favoritesView() {
+  const cards = (S.favorites || []).map(key => {
+    const [c, raw] = key.split(':'), i = Number(raw), p = CAT[c] ? pool(c, true) : [];
+    return Number.isInteger(i) && p[i] ? { key, c, i, a: p[i] } : null;
+  }).filter(Boolean);
+  screen('learn', `<button class="pill" id="back">‹ Chủ đề</button><section class="section-intro"><span>❤️</span><div><small>BỘ SƯU TẬP CỦA BÉ</small><h1>Những hình bé thích</h1><p>Ôn lại bất cứ khi nào bé muốn.</p></div></section>
+  ${cards.length ? `<div class="grid">${cards.map((x, n) => `<button class="tile" style="background:${PAL[n % 6]}" data-fav="${esc(x.key)}">${x.c === 'numbers' || x.c === 'letters' ? `<span class="numbtn">${esc(x.a[0])}</span>` : ic(x.a[0])}<b>${esc(x.a[1])}</b><small>${esc(CAT[x.c].title)}</small></button>`).join('')}</div>` : '<div class="empty-state">🤍<h2>Chưa có hình yêu thích</h2><p>Trong bài học, bấm “Yêu thích” để lưu hình.</p></div>'}`);
+  $('#back').onclick = learn;
+  M.querySelectorAll('[data-fav]').forEach(b => b.onclick = () => { const [c, i] = b.dataset.fav.split(':'); cat = c; idx = Number(i); lesson(); });
+}
+
+function movementBreak() {
+  const tc = todayCat();
+  const ideas = [
+    ['👀', 'Tìm ngoài đời', `Cùng tìm một đồ vật giống chủ đề “${tc.title}”.`],
+    ['🤸', 'Cử động vui', ['Vươn cao như cây, rồi ngồi thấp xuống 5 lần.', 'Đi chậm như rùa rồi nhanh như thỏ.', 'Vỗ tay 5 lần và nhảy nhẹ 3 lần.'][new Date().getDate() % 3]],
+    ['💬', 'Kể cho ba mẹ', 'Con vừa nhớ hình nào? Con hãy chỉ hoặc gọi tên nhé.']
+  ];
+  screen('home', `<button class="pill" id="back">‹ Hôm nay</button><section class="movement"><span class="move-hero">🌤️</span><small>RỜI MÀN HÌNH MỘT CHÚT</small><h1>Chơi thật cùng ba mẹ</h1><p>Đặt điện thoại xuống và chọn một hoạt động.</p>
+  <div class="move-list">${ideas.map(x => `<article><span>${x[0]}</span><div><b>${x[1]}</b><p>${esc(x[2])}</p></div></article>`).join('')}</div>
+  <button class="btn big" id="moveDone">✓ Con làm xong rồi</button></section>`);
+  $('#back').onclick = home;
+  $('#moveDone').onclick = () => { recordDaily('move'); confetti(); say('Giỏi quá! Mình đã vận động xong rồi.'); setTimeout(home, 1200); };
+}
+
 /* ---------- Truyện & thơ ---------- */
 let book = 0, page = 0, poemIdx = 0;
 function stories() {
   preload('stories', 'poems');
-  screen('stories', `<h2>📖 Truyện của ${esc(nm('bé'))}</h2><div class="grid">${A.stories.map((b, i) => `<button class="tile" style="background:${PAL[i % 6]}" data-b="${i}">${ic(b[0])}<b>${esc(nm(b[1]))}</b><small>${b[2].length} trang</small></button>`).join('')}</div>
-  <h2>📜 Thơ của ${esc(nm('bé'))}</h2><div class="grid">${A.poems.map((p, i) => `<button class="tile" style="background:${PAL[(i + 3) % 6]}" data-p="${i}">${ic(p[0])}<b>${esc(nm(p[1]))}</b></button>`).join('')}</div>`);
+  const poemGrid = (filter, shift) => `<div class="grid">${A.poems.map((p, i) => ({p, i})).filter(x => filter(x.p)).map(({p, i}, n) => `<button class="tile" style="background:${PAL[(n + shift) % 6]}" data-p="${i}">${ic(p[0])}<b>${esc(nm(p[1]))}</b><small>${p[3] ? `${esc(p[3].kind)} · ${esc(p[3].age)} tuổi` : 'Thơ cho bé'}</small></button>`).join('')}</div>`;
+  screen('stories', `<section class="section-intro"><span>📚</span><div><small>NGHE · HIỂU · KỂ LẠI</small><h1>Kho truyện và thơ</h1><p>${A.stories.length} truyện, ${A.poems.length} bài thơ và đồng dao cho bé 2–6 tuổi.</p></div></section>
+  <h2>📖 Truyện có bài học</h2><div class="grid">${A.stories.map((b, i) => `<button class="tile" style="background:${PAL[i % 6]}" data-b="${i}">${ic(b[0])}<b>${esc(nm(b[1]))}</b><small>${b[2].length} trang${b[3] ? ` · ${esc(b[3].age)} tuổi` : ''}</small></button>`).join('')}</div>
+  <h2>🪁 Đồng dao & ca dao Việt Nam</h2><p class="sub">Di sản dân gian giúp bé cảm nhận nhịp điệu tiếng Việt. Ba mẹ cùng đọc, vỗ tay hoặc chơi theo nhóm.</p>${poemGrid(p => p[3] && /dân gian/.test(p[3].kind), 1)}
+  <h2>📜 Thơ mới theo chủ đề</h2>${poemGrid(p => !p[3] || !/dân gian/.test(p[3].kind), 3)}`);
   M.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { book = +b.dataset.b; page = 0; story(); });
   M.querySelectorAll('[data-p]').forEach(b => b.onclick = () => openPoem(+b.dataset.p));
 }
 function story() {
-  const b = A.stories[book], pg = b[2][page], last = page === b[2].length - 1;
+  const b = A.stories[book], pg = b[2][page], meta = b[3], last = page === b[2].length - 1;
   screen('stories', `<div class="row sp"><button class="pill" id="back">‹ Truyện</button><b>${esc(nm(b[1]))}</b><span class="pill">${page + 1}/${b[2].length}</span></div>
   <div class="progress"><i style="width:${100 * (page + 1) / b[2].length}%"></i></div>
   <section class="stage"><button class="picture" id="pic">${pic(pg[0])}</button><p class="storytext">${esc(nm(pg[1]))}</p>
+  ${last && meta ? `<div class="story-question"><small>CÙNG CON TRÒ CHUYỆN</small><b>❓ ${esc(meta.question)}</b><p>🌱 Bài học: ${esc(meta.lesson)}</p></div>` : ''}
   <div class="row"><button class="btn" id="read">🔊 Nghe</button><button class="pill ${S.auto ? 'on' : ''}" id="auto">${S.auto ? '⏸ Tự đọc' : '▶ Tự đọc'}</button></div></section>
   <div class="row"><button class="btn alt" id="prev">◀ Trước</button><button class="btn" id="next">${last ? 'Xong ✓' : 'Trang sau ▶'}</button></div>`);
   const read = () => {
@@ -352,7 +441,7 @@ function story() {
     const t = page === 0 ? [b[1], pg[1]] : [pg[1]];
     say(t, () => { if (S.auto) autoTimer = setTimeout(nextPage, 1300); });
   };
-  const nextPage = () => { if (last) { say(L.story_end); addStar(); confetti(); setTimeout(stories, 2600); } else { page++; story(); } };
+  const nextPage = () => { if (last) { recordDaily('story'); say(L.story_end); addStar(); confetti(); setTimeout(stories, 2600); } else { page++; story(); } };
   $('#back').onclick = stories; $('#read').onclick = read; $('#pic').onclick = read;
   $('#prev').onclick = () => { page = Math.max(0, page - 1); story(); };
   $('#next').onclick = nextPage;
@@ -362,8 +451,9 @@ function story() {
 }
 function openPoem(i) {
   poemIdx = i; const p = A.poems[i], lines = p[2].split('\n');
-  screen('stories', `<button class="pill" id="back">‹ Truyện & thơ</button><h2>${esc(nm(p[1]))}</h2>
+  screen('stories', `<button class="pill" id="back">‹ Truyện & thơ</button><h2>${esc(nm(p[1]))}</h2>${p[3] ? `<div class="poem-meta">${esc(p[3].kind)} · phù hợp ${esc(p[3].age)} tuổi</div>` : ''}
   <section class="stage"><div class="picture" style="min-height:180px">${pic(p[0])}</div><div style="margin-top:10px">${lines.map((l, j) => `<button class="poemline" data-l="${j}">${esc(nm(l))}</button>`).join('')}</div>
+  ${p[3] && p[3].play ? `<div class="play-tip"><b>👏 Cách chơi cùng bé</b><p>${esc(p[3].play)}</p></div>` : ''}
   <div class="row"><button class="btn" id="all">🔊 Đọc cả bài</button><button class="pill" id="stopb">■ Dừng</button></div></section>
   <div class="row"><button class="btn alt" id="prev">◀ Bài trước</button><button class="btn" id="next">Bài sau ▶</button></div>`);
   const hl = j => M.querySelectorAll('.poemline').forEach((b, k) => b.classList.toggle('cur', j === k));
@@ -383,11 +473,14 @@ function openPoem(i) {
 let videoDB = null, objURL = null;
 try { const r = indexedDB.open('BeNamVideos', 1); r.onupgradeneeded = () => r.result.createObjectStore('videos', { keyPath: 'name' }); r.onsuccess = () => { videoDB = r.result; }; } catch (e) {}
 function videos() {
-  screen('videos', `<h2>🎬 Video truyện</h2><p class="sub">Truyện kể bằng giọng bé trai, có hình và chữ. Xem được khi không có mạng sau khi đã tải.</p>
+  screen('videos', `<section class="section-intro"><span>🎬</span><div><small>XEM NGẮN · TRÒ CHUYỆN NHIỀU</small><h1>Video truyện</h1><p>10 video ngắn có phụ đề, câu hỏi và hoạt động sau khi xem.</p></div></section>
+  <div class="grownup"><div>${ic('📖')}</div><div><b>Muốn nghe thêm truyện mới?</b><p>Kho truyện có ${A.stories.length} bài và chế độ tự đọc từng trang.</p></div><button class="pill" id="moreStories">Mở truyện ›</button></div>
+  <p class="sub">Truyện kể bằng giọng bé trai, có hình và chữ. Xem được khi không có mạng sau khi đã tải.</p>
   <div class="grid">${A.videos.map((v, i) => `<button class="tile" style="background:${PAL[i % 6]};padding:10px" data-v="${i}"><img class="vthumb" src="${v.poster}" alt=""><b>${esc(v.title)}</b><small>${Math.round(v.dur)} giây <span class="badge" data-vs="${i}"></span></small></button>`).join('')}</div>
   <div class="panel"><h3>📁 Video của gia đình</h3><p class="sub">Ba mẹ thêm video MP4 có sẵn trong máy (ví dụ video bé tự quay). Lưu trong máy, không gửi lên mạng.</p>
   <input id="vfile" type="file" accept="video/*" multiple><div id="shelf"></div><video id="fam" class="video" controls playsinline hidden style="margin-top:10px"></video></div>`);
   M.querySelectorAll('[data-v]').forEach(b => b.onclick = () => playVideo(+b.dataset.v));
+  $('#moreStories').onclick = stories;
   markCachedVideos();
   $('#vfile').onchange = e => { if (!videoDB) return toast('Máy này chưa lưu được video.'); const tx = videoDB.transaction('videos', 'readwrite'); for (const f of e.target.files) tx.objectStore('videos').put({ name: f.name, file: f }); tx.oncomplete = () => { toast('Đã lưu video'); shelf(); }; tx.onerror = () => toast('Không đủ dung lượng để lưu.'); };
   shelf();
@@ -405,7 +498,7 @@ function shelf() {
 async function markCachedVideos() {
   if (!('caches' in window)) return;
   const c = await caches.open('benam-video-v1');
-  A.videos.forEach(async (v, i) => { const hit = await c.match(new URL(v.file, location).href); const el = M.querySelector(`[data-vs="${i}"]`); if (el) el.textContent = hit ? '✓ offline' : ''; });
+  A.videos.forEach(async (v, i) => { const hit = await caches.match(new URL(v.file, location).href); const el = M.querySelector(`[data-vs="${i}"]`); if (el) el.textContent = hit ? '✓ offline' : ''; });
 }
 async function cacheVideo(v) {
   if (!('caches' in window)) return false;
@@ -415,9 +508,10 @@ async function cacheVideo(v) {
   return false;
 }
 function playVideo(i) {
-  const v = A.videos[i];
+  const v = A.videos[i], guide = A.videoGuides && A.videoGuides[v.title];
   screen('videos', `<button class="pill" id="back">‹ Video</button><h2>${esc(v.title)}</h2><section class="stage"><video class="video" id="vp" src="${v.file}" poster="${v.poster}" controls playsinline preload="auto"></video>
-  <div class="row"><button class="btn alt" id="prev">◀ Video trước</button><button class="btn" id="next">Video sau ▶</button></div><p class="sub">Xem xong video sẽ dừng lại, không tự phát tiếp.</p></section>`);
+  ${guide ? `<div class="video-guide"><small>SAU KHI XEM</small><b>❓ ${esc(guide[0])}</b><p>🎯 ${esc(guide[1])}</p></div>` : ''}
+  <div class="row"><button class="btn alt" id="prev">◀ Video trước</button><button class="btn" id="next">Video sau ▶</button></div><p class="sub">Xem xong video sẽ dừng lại. Ba mẹ hãy cùng con trả lời câu hỏi trước khi xem tiếp.</p></section>`);
   const vp = $('#vp'); vp.play().catch(() => {});
   vp.onended = () => { addStar(); };
   $('#back').onclick = videos;
@@ -454,7 +548,7 @@ function quiz(c) {
   $('#back').onclick = quizMenu; $('#again').onclick = ask; $('#nextQ').onclick = () => quiz(c);
   M.querySelectorAll('.choice').forEach(b => b.onclick = () => {
     if (solved) return; const i = +b.dataset.i;
-    if (i === t) { solved = true; b.classList.add('good'); $('#fb').textContent = '⭐ Đúng rồi!'; addStar(); confetti(); say([c === 'letters' ? opts[t][1] : opts[t][1], good()], () => { autoTimer = setTimeout(() => quiz(c), 900); }); }
+    if (i === t) { solved = true; b.classList.add('good'); $('#fb').textContent = '⭐ Đúng rồi!'; recordDaily('play'); addStar(); confetti(); say([c === 'letters' ? opts[t][1] : opts[t][1], good()], () => { autoTimer = setTimeout(() => quiz(c), 900); }); }
     else { b.classList.add('bad', 'wiggle'); $('#fb').textContent = '💛 Thử lại nhé!'; say(tryAgain()); }
   });
   ask(); cleanup = () => clearTimeout(autoTimer);
@@ -474,7 +568,7 @@ function soundGame() {
   $('#back').onclick = games; $('#again').onclick = ask; $('#nextQ').onclick = soundGame;
   M.querySelectorAll('.choice').forEach(b => b.onclick = () => {
     if (solved) return; const a = opts[+b.dataset.i];
-    if (a === target) { solved = true; b.classList.add('good'); addStar(); confetti(); say([a[1], A.calls[a[1]], good()], () => { autoTimer = setTimeout(soundGame, 900); }); }
+    if (a === target) { solved = true; b.classList.add('good'); recordDaily('play'); addStar(); confetti(); say([a[1], A.calls[a[1]], good()], () => { autoTimer = setTimeout(soundGame, 900); }); }
     else { b.classList.add('bad', 'wiggle'); say(tryAgain()); }
   });
   ask(); cleanup = () => clearTimeout(autoTimer);
@@ -491,7 +585,7 @@ function countGame() {
   M.querySelectorAll('.count button').forEach(b => b.onclick = () => { if (b.classList.contains('ok')) return; b.classList.add('ok'); say(A.numbers[M.querySelectorAll('.count .ok').length][1]); });
   M.querySelectorAll('.choice').forEach(b => b.onclick = () => {
     if (solved) return; const v = +b.dataset.v;
-    if (v === n) { solved = true; b.classList.add('good'); addStar(); confetti(); say([A.numbers[n][1], good()], () => { autoTimer = setTimeout(countGame, 900); }); }
+    if (v === n) { solved = true; b.classList.add('good'); recordDaily('play'); addStar(); confetti(); say([A.numbers[n][1], good()], () => { autoTimer = setTimeout(countGame, 900); }); }
     else { b.classList.add('bad', 'wiggle'); say(tryAgain()); }
   });
   say(L.count_q); cleanup = () => clearTimeout(autoTimer);
@@ -515,7 +609,7 @@ function memoryGame() {
       const [[i1, b1], [i2, b2]] = open; open = [];
       if (deck[i1].a === deck[i2].a) {
         busy = true; setTimeout(() => { b1.classList.add('done'); b2.classList.add('done'); busy = false; }, 500); done++;
-        if (done === pairs) { addStar(2); confetti(); say([deck[i1].a[1], L.memory_done]); } else say(deck[i1].a[1]);
+        if (done === pairs) { recordDaily('play'); addStar(2); confetti(); say([deck[i1].a[1], L.memory_done]); } else say(deck[i1].a[1]);
       } else { busy = true; say(tryAgain()); setTimeout(() => { [b1, b2].forEach(x => { x.classList.remove('open'); x.innerHTML = '<span class="back">?</span>'; }); busy = false; }, 1100); }
     } else say(deck[i].a[1]);
   });
@@ -540,7 +634,7 @@ function balloonGame() {
       const a = opts[+b.dataset.i];
       if (a === target) {
         b.classList.add('popd'); round++; addStar(); $('#br').textContent = round + '/5';
-        if (round >= 5) { confetti(); say([a[1], L.balloon_done]); setTimeout(() => { if ($('#sky')) $('#sky').innerHTML = `<div style="display:grid;place-items:center;height:100%"><button class="btn" id="more">🎈 Chơi tiếp</button></div>`; const m = $('#more'); if (m) m.onclick = balloonGame; }, 700); }
+        if (round >= 5) { recordDaily('play'); confetti(); say([a[1], L.balloon_done]); setTimeout(() => { if ($('#sky')) $('#sky').innerHTML = `<div style="display:grid;place-items:center;height:100%"><button class="btn" id="more">🎈 Chơi tiếp</button></div>`; const m = $('#more'); if (m) m.onclick = balloonGame; }, 700); }
         else say([a[1], good()], () => { newRound(); setTimeout(ask, 300); });
       } else { b.classList.add('wiggle'); setTimeout(() => b.classList.remove('wiggle'), 400); say(tryAgain()); }
     });
@@ -569,6 +663,7 @@ function drawGame() {
   $('#stamp').onclick = () => { stamp = !stamp; $('#stamp').classList.toggle('on', stamp); };
   $('#clr').onclick = () => { g.setTransform(1, 0, 0, 1, 0, 0); size(); };
   $('#saveImg').onclick = () => {
+    recordDaily('play');
     say(L.draw);
     const ov = document.createElement('div'); ov.className = 'overlay';
     ov.innerHTML = `<div class="box"><h3>Tranh của bé 🎨</h3><img src="${cv.toDataURL('image/png')}" alt="Tranh của bé" style="width:100%;max-width:420px;border-radius:16px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto"><p class="sub">iPhone/iPad: nhấn giữ vào tranh → “Lưu vào Ảnh”. Máy tính: chuột phải → Lưu ảnh.</p><button class="btn" id="ovc">Đóng</button></div>`;
@@ -592,8 +687,9 @@ function parentGate() {
   hold(ov.querySelector('#hb'), 2000, () => { ov.remove(); parents(); });
 }
 function parents() {
-  const lv = [['1–2 tuổi', 'Số 0–5 • 2 lựa chọn'], ['2–3 tuổi', 'Số 0–20 • 3 lựa chọn'], ['3–5 tuổi', 'Số 0–100 • 4 lựa chọn']];
+  const lv = [['2–3 tuổi', 'Số 0–10 • 2 lựa chọn'], ['3–4 tuổi', 'Số 0–30 • 3 lựa chọn'], ['5–6 tuổi', 'Số 0–100 • 4 lựa chọn']];
   const sp = [[0.8, '🐢 Chậm'], [1, '🙂 Vừa'], [1.15, '🐇 Nhanh']];
+  const week = weekRecords(), activeDays = week.filter(x => x.done > 0).length;
   const sw = (id, on, label, sub) => `<button class="switch" id="${id}" role="switch" aria-checked="${on}"><span><b>${label}</b><small>${sub}</small></span><i class="${on ? 'on' : ''}"></i></button>`;
   screen('', `<div class="phead"><img class="mascot" src="${MASCOT}" alt=""><div><h2 style="margin:0">Góc ba mẹ</h2><p class="sub">Cài đặt, soạn nội dung và theo dõi bé${S.childName ? ' ' + esc(S.childName) : ''}.</p></div></div>
   <div class="panel"><h3>👶 Bé của bạn</h3><label>Tên bé<input id="cname" class="inp" maxlength="20" placeholder="Ví dụ: Bin" value="${esc(S.childName)}"></label>
@@ -610,9 +706,10 @@ function parents() {
   <div class="panel"><h3>📶 Offline & cài đặt</h3><p id="offStat">Đang kiểm tra…</p>
    <div class="row" style="justify-content:flex-start"><button class="btn alt" id="dlv">⬇️ Tải lại video offline</button><button class="btn alt" id="upd">🔄 Kiểm tra bản mới</button></div>
    <p class="sub">${isIOS ? (standalone ? '✅ App đã được cài trên màn hình chính.' : 'Cài lên iPhone/iPad: Safari → nút Chia sẻ → “Thêm vào MH chính”.') : 'Trên Android/máy tính: menu trình duyệt → “Cài đặt ứng dụng”.'}</p></div>
-  <div class="panel"><h3>📊 Tiến độ của bé</h3><div class="stats" style="margin:6px 0 12px"><div>${ic('🌼')}<b>${Object.keys(S.seen).length}</b><small>hình đã xem</small></div><div>${ic('⭐')}<b>${S.stars}</b><small>ngôi sao</small></div><div>${ic('🎁')}<b>${S.stickers}/${A.stickers.length}</b><small>hình dán</small></div></div>
-   <button class="pill" id="reset">Xóa tiến độ</button></div>
-  <div class="panel tips"><h3>💡 Học cùng bé hiệu quả</h3><ul><li>Bé dưới 2 tuổi: ba mẹ ngồi cùng, chỉ vào hình và nói theo giọng đọc.</li><li>Mỗi lần 5–10 phút, nghỉ khi bé mệt.</li><li>Chụp ảnh đồ vật thật trong nhà để bé nhận ra ngoài đời.</li><li>Ưu tiên vận động và chơi thật sau giờ học.</li></ul></div>
+  <div class="panel"><div class="row sp" style="margin-top:0"><h3>📊 7 ngày gần đây</h3><b>${activeDays}/7 ngày có học</b></div><div class="week-chart">${week.map(x => `<div class="week-col"><div class="week-bar"><i style="height:${x.done * 25}%"></i></div><b>${x.done}/4</b><small>${x.label}</small></div>`).join('')}</div>
+   <div class="stats" style="margin:16px 0 12px"><div>${ic('🌼')}<b>${Object.keys(S.seen).length}</b><small>hình đã xem</small></div><div>${ic('❤️')}<b>${(S.favorites || []).length}</b><small>hình yêu thích</small></div><div>${ic('⭐')}<b>${S.stars}</b><small>ngôi sao</small></div></div>
+   <p class="sub">Biểu đồ ghi nhận 4 bước: xem hình, nghe truyện, chơi và vận động. Không tạo áp lực duy trì chuỗi ngày.</p><button class="pill" id="reset">Xóa tiến độ</button></div>
+  <div class="panel tips"><h3>💡 Học cùng bé hiệu quả</h3><ul><li>Người lớn nên ngồi cạnh, chỉ hình và trò chuyện; ứng dụng không thay thế tương tác thật.</li><li>Mỗi lần khoảng 6–15 phút tùy tuổi, dừng khi bé mất hứng thú.</li><li>Hỏi một câu đơn giản: “Con thấy gì?”, “Vì sao?”, rồi chờ bé trả lời.</li><li>Sau mỗi buổi, cất màn hình và cùng chơi đồng dao, tìm đồ vật hoặc kể lại.</li></ul></div>
   <div class="panel"><h3>Ghi công</h3><p class="sub">Hình minh họa: Twemoji (CC-BY 4.0). Phông chữ Baloo 2 (SIL OFL). Giọng bé trai tổng hợp từ mô hình VAIS-1000 (CC-BY 4.0) bằng Piper. Phiên bản ${A.version}.</p></div>`);
   M.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { S.level = +b.dataset.lv; save(); parents(); });
   M.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { S.speed = +b.dataset.sp; save(); parents(); say(L.good1); });
@@ -642,13 +739,13 @@ async function offlineInfo() {
   if (!('serviceWorker' in navigator) || !('caches' in window)) return null;
   const keys = await caches.keys(), core = keys.find(k => k.startsWith('benam-core-'));
   let have = 0; if (core) { const c = await caches.open(core); have = (await c.keys()).length; }
-  const vc = await caches.open('benam-video-v1'); const vids = (await vc.keys()).length;
+  const vids = (await Promise.all(A.videos.map(v => caches.match(new URL(v.file, location).href)))).filter(Boolean).length;
   return { have, total: A.precacheCount, vids };
 }
 async function offlineStatus() {
   const el = $('#offStat'); if (!el) return;
   const i = await offlineInfo().catch(() => null);
-  if (!i || !swOK) { el.textContent = 'Đang chạy dạng trang xem (cần mạng). Muốn học offline: cài bản tự lưu trữ theo HUONG-DAN.txt.'; return; }
+  if (!i || !swOK) { el.textContent = location.protocol === 'file:' ? 'Để dùng offline, hãy mở app qua địa chỉ HTTPS và cài vào màn hình chính; không mở trực tiếp file index.html.' : 'Trình duyệt chưa hoàn tất cài dữ liệu offline. Hãy giữ mạng và mở lại sau ít phút.'; return; }
   el.textContent = (i.have >= i.total ? '✅ Sẵn sàng offline: bài học, âm thanh, hình ảnh' : `⏳ Đang tải dữ liệu offline: ${i.have}/${i.total}`) + ` • Video offline: ${i.vids}/${A.videos.length}`;
 }
 async function offlineLine() {
@@ -689,7 +786,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     return navigator.serviceWorker.ready;
   }).then(async () => {
     setTimeout(offlineLine, 4000);
-    if (navigator.onLine) { for (const v of A.videos) await cacheVideo(v); }
+    // Video is included in the versioned core cache.
     setTimeout(offlineLine, 2000);
   }).catch(() => {});
 }

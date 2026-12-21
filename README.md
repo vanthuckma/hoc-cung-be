@@ -1,43 +1,82 @@
 # Học cùng bé
 
-App học và chơi tiếng Việt cho bé 1–5 tuổi, đọc bằng **giọng bé trai tiếng Việt**. App chạy được khi không có mạng trên iPhone, iPad, máy tính bảng và máy tính. Không có quảng cáo.
+Ứng dụng PWA tiếng Việt dành cho trẻ 2–6 tuổi và người chăm sóc. Mỗi ngày app gợi ý một hành trình ngắn gồm **xem hình – nghe truyện – chơi – vận động ngoài màn hình**. Không quảng cáo, không tài khoản, không gửi dữ liệu của trẻ lên máy chủ.
 
-**Mở app:** https://vanthuckma.github.io/hoc-cung-be/
+**Bản đang phát hành:** https://vanthuckma.github.io/hoc-cung-be/
 
-## Có gì trong app
+## Nội dung và tính năng
 
-- 22 chủ đề với khoảng 350 hình, số 0–100, 29 chữ cái đọc theo âm như SGK lớp 1
-- 10 truyện, 24 bài thơ, 10 video truyện kể bằng giọng bé trai
-- 6 trò chơi: Tìm hình, Đoán tiếng kêu, Bé đếm, Lật thẻ, Bóng bay, Bé vẽ; thưởng sao và hình dán
-- **Góc ba mẹ** (bấm ⚙️ rồi giữ nút 2 giây): tên và độ tuổi của bé, **tốc độ đọc Chậm/Vừa/Nhanh** (giữ nguyên cao độ giọng), âm lượng, hẹn giờ nghỉ mắt, kiểm tra bản mới
-- **Soạn nội dung ngay trên iPhone** (Góc ba mẹ → ✏️ Soạn nội dung):
-  - thêm, sửa, xóa chủ đề, hình và truyện
-  - chụp ảnh đồ vật trong nhà và ghi âm giọng ba mẹ đọc
-  - **ghi giọng ba mẹ cho hình có sẵn** (thay giọng đọc có sẵn), ẩn chủ đề, hình hoặc truyện có sẵn
-  - xuất và nhập file sao lưu để chép sang máy khác
+- 27 chủ đề, hơn 400 thẻ; số 0–100; 29 chữ cái; kiến thức ngắn về động vật, xe cộ và an toàn.
+- 24 truyện, hơn 50 bài thơ/ca dao/đồng dao và 10 video có câu hỏi sau khi xem.
+- 6 trò chơi, bé vẽ, sao thưởng và sổ hình dán.
+- Lộ trình hằng ngày tự điều chỉnh theo 3 nhóm tuổi; hoạt động thật cùng ba mẹ.
+- Lưu hình yêu thích và ôn lại; tiến độ 7 ngày không gây áp lực “giữ chuỗi”.
+- Góc ba mẹ có khóa giữ 2 giây, hẹn giờ nghỉ mắt, tốc độ đọc, âm lượng và quản lý dữ liệu.
+- Ba mẹ có thể thêm ảnh, chủ đề, truyện và ghi giọng của mình ngay trên thiết bị.
+- Cài như ứng dụng và học offline; dữ liệu cá nhân chỉ lưu trong máy.
 
-## Cài lên iPhone / iPad
+## Chạy trên máy tính
 
-1. Mở https://vanthuckma.github.io/hoc-cung-be/ bằng **Safari**.
-2. Bấm nút **Chia sẻ** → **Thêm vào MH chính**.
-3. Mở app một lần khi có mạng, chờ dòng “✅ Sẵn sàng học offline” ở cuối trang chủ (khoảng 13 MB). Sau đó bé dùng không cần mạng.
+Không mở trực tiếp `index.html`, vì Service Worker chỉ hoạt động qua HTTP/HTTPS.
 
-Nội dung ba mẹ tự soạn được lưu trong từng máy. Muốn dùng trên máy khác thì xuất file sao lưu rồi nhập vào máy đó.
+```bash
+npm start
+```
 
-## Cấu trúc thư mục
+Sau đó mở `http://localhost:8080`. Dự án không cần cài thư viện npm.
 
-| Đường dẫn | Nội dung |
+Kiểm tra trước khi phát hành:
+
+```bash
+npm test
+```
+
+## Cài trên iPhone / iPad
+
+1. Mở địa chỉ website bằng **Safari** khi đang có mạng.
+2. Chọn **Chia sẻ → Thêm vào MH chính**.
+3. Mở ứng dụng và đợi cuối trang chủ hiện **Sẵn sàng học offline**.
+4. Video được tải riêng; vào **Góc ba mẹ → Tải lại video offline** nếu cần.
+
+## Phát hành bằng GitHub Pages
+
+```bash
+git add .
+git commit -m "Hoan thien hanh trinh Hoc cung be"
+git push origin main
+```
+
+Trong GitHub chọn **Settings → Pages → Deploy from a branch → main / (root)**. Mỗi lần cập nhật học liệu cốt lõi, hãy đổi `VERSION` trong `precache.js` và tham số phiên bản trong `sw.js` để thiết bị nhận bản mới.
+
+## Cấu trúc
+
+| Đường dẫn | Vai trò |
 |---|---|
-| `index.html`, `app.js`, `editor.js`, `style.css` | Giao diện app |
-| `data.js` | Toàn bộ nội dung và bảng vị trí âm thanh (do `tools/build_site.py` tạo) |
-| `audio/*.mp3` | Giọng bé trai ghi sẵn, mỗi chủ đề một file |
-| `img/emoji.json` | Hình minh họa |
-| `video/` | Video truyện |
-| `sw.js`, `precache.js`, `manifest.json` | Phần giúp app chạy offline và cài lên màn hình chính |
-| `tools/` | Mã dùng để tạo giọng đọc, video và đóng gói app. Muốn thêm nội dung có sẵn kèm giọng bé trai thì sửa `tools/content.py` rồi chạy lại các mã này |
+| `index.html`, `style.css`, `app.js` | Giao diện, hành trình học và trò chơi |
+| `data.js`, `editor.js` | Nội dung đóng gói và trình soạn của phụ huynh |
+| `content-expansion.js` | Học liệu mở rộng 2–6 tuổi và dữ liệu kiểm định |
+| `audio/`, `img/`, `video/`, `font/` | Học liệu local |
+| `manifest.json`, `sw.js`, `precache.js` | Cài PWA và sử dụng offline |
+| `tools/` | Công cụ tạo học liệu |
+| `tests/` | Kiểm tra cấu trúc dữ liệu và file phát hành |
+
+Quy tắc kiểm định và các hạng mục cần duyệt trước phát hành nằm trong `CONTENT_REVIEW.md`.
+
+## Nguyên tắc nội dung
+
+- Trẻ 1–2 tuổi cần người lớn đồng hành; app không thay thế giao tiếp, vận động và chơi thật.
+- Buổi học ngắn 5–12 phút tùy tuổi; dừng khi trẻ mệt hoặc mất hứng thú.
+- Hình, âm và câu chữ mới cần được người biên tập tiếng Việt kiểm tra trước khi phát hành.
+- Không thêm quảng cáo hành vi, theo dõi trẻ hoặc liên kết ra ngoài khu vực dành cho trẻ.
 
 ## Ghi công
 
-- Hình minh họa: [Twemoji](https://github.com/jdecked/twemoji) (CC-BY 4.0)
+- Hình minh họa: Twemoji (CC-BY 4.0)
 - Phông chữ: Baloo 2 (SIL OFL)
-- Giọng đọc: tổng hợp từ mô hình VAIS-1000 (CC-BY 4.0) chạy bằng [Piper](https://github.com/rhasspy/piper), chỉnh thành giọng trẻ em
+- Giọng đọc: mô hình VAIS-1000 (CC-BY 4.0), tổng hợp bằng Piper
+
+## v3.2 - Vườn chữ và số
+Mở trang chủ hoặc mục Học để vào Vườn chữ & số. Có 29 chữ cái, số theo độ tuổi, tập tô tự do (không chấm nét), 12 tiếng minh họa, đếm đến 10 và câu hỏi nghe chọn. Video được đưa vào cache phiên bản; lần đầu cần mạng. Giọng mới phụ thuộc TTS thiết bị. Chưa kiểm thử Safari/iPhone thật, chưa bổ sung video hoặc bản thu mới. Chạy npm test và npm start trước khi cập nhật GitHub. Sao lưu tiến độ trước khi xóa dữ liệu trình duyệt.
+
+## v3.3 – Cả nhà cùng khám phá
+20 bài tương tác mới, mỗi bài có kiến thức, câu hỏi 3 lựa chọn và hoạt động cùng phụ huynh. Dùng hình có sẵn hoặc emoji và TTS thiết bị. Chưa kiểm thử iPhone.

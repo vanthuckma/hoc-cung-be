@@ -1,0 +1,1 @@
+{"name":"hoc-cung-be","version":"3.3.0","private":true,"scripts":{"start":"node tools/serve.cjs","test":"node tests/check.cjs"}}

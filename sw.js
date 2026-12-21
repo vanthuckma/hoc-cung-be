@@ -1,6 +1,6 @@
-// Phiên bản 20261205-2309
+// Phiên bản 20261220-academy-v3
 /* Học cùng bé – service worker: học offline toàn bộ (âm thanh, hình ảnh, video) */
-importScripts('./precache.js?v=20261205-2309'); // self.PRECACHE = [...], self.VERSION = '...'
+importScripts('./precache.js?v=20261220-academy-v3'); // self.PRECACHE = [...], self.VERSION = '...'
 const CORE = 'benam-core-' + self.VERSION;
 const VIDEO = 'benam-video-v1';
 
@@ -10,7 +10,12 @@ self.addEventListener('install', e => {
     // tải từng nhóm nhỏ để không quá tải điện thoại
     const list = self.PRECACHE.slice();
     while (list.length) {
-      await Promise.all(list.splice(0, 12).map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => {})));
+      await Promise.all(list.splice(0, 12).map(async u => {
+        const req = new Request(u, { cache: 'reload' });
+        const res = await fetch(req);
+        if (!res.ok) throw new Error(`Không tải được ${u}: ${res.status}`);
+        await c.put(req, res);
+      }));
     }
     await self.skipWaiting();
   })());
@@ -33,6 +38,8 @@ async function rangeResponse(req, res) {
   let end = m[2] ? parseInt(m[2], 10) : size - 1;
   if (!m[1] && m[2]) { start = size - parseInt(m[2], 10); end = size - 1; }
   end = Math.min(end, size - 1);
+  start = Math.max(0,start);
+  if (!m[0] || start >= size || end < start) return new Response(null,{status:416,headers:{"Content-Range":`bytes */${size}`}});
   return new Response(buf.slice(start, end + 1), {
     status: 206,
     headers: { 'Content-Type': res.headers.get('Content-Type') || 'video/mp4', 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' }
@@ -46,9 +53,11 @@ self.addEventListener('fetch', e => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.endsWith('.mp4')) {
     e.respondWith((async () => {
-      const key = url.pathname;
+      const key = url.href;
       const hit = await caches.match(key, { cacheName: VIDEO, ignoreSearch: true });
       if (hit) return rangeResponse(req, hit);
+      const coreHit = await caches.match(req.url, {cacheName: CORE});
+      if (coreHit) return rangeResponse(req, coreHit);
       return fetch(req);
     })());
     return;
@@ -59,7 +68,7 @@ self.addEventListener('fetch', e => {
   }
   e.respondWith((async () => {
     const hit = await caches.match(req, { ignoreSearch: true });
-    if (hit) return hit;
+    if (hit) return req.headers.has("range") ? rangeResponse(req, hit) : hit;
     try {
       const res = await fetch(req);
       if (res.ok && res.type === 'basic') { const c = await caches.open(CORE); c.put(req, res.clone()); }

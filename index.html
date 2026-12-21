@@ -2,9 +2,11 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Học cùng bé</title>
-<meta name="description" content="Bé học và chơi tiếng Việt với giọng bé trai – chạy offline trên iPhone, iPad, máy tính bảng.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Học cùng bé – Mỗi ngày một khám phá</title>
+<meta name="description" content="Ứng dụng học tiếng Việt 2–6 tuổi: hình ảnh, giọng đọc, truyện thơ, trò chơi và hoạt động cùng ba mẹ. Không quảng cáo, dùng được offline.">
+<meta name="application-name" content="Học cùng bé">
+<meta name="color-scheme" content="light">
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-180.png">
@@ -16,6 +18,7 @@
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
+<a class="skip" href="#main">Đi tới nội dung</a>
 <header>
   <button class="hbtn" id="hHome" aria-label="Trang chủ">🏡</button>
   <div class="brand"><img class="mascot" src="./nam.svg" alt=""><span>Học cùng bé</span></div>
@@ -24,7 +27,11 @@
 <main id="main"></main>
 <nav class="bar" id="bar"></nav>
 <script src="./data.js"></script>
+<script src="./content-expansion.js"></script>
 <script src="./editor.js"></script>
+<script src="./academy.js"></script>
+<script src="./family-data.js"></script>
+<script src="./family.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>
